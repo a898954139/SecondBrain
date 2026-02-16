@@ -1,0 +1,5 @@
+.DS_Store
+
+# Project-local continuous learning artifacts
+.project-memory/observations.jsonl
+.project-memory/instincts.md
