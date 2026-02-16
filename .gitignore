@@ -3,3 +3,34 @@
 # Project-local continuous learning artifacts
 .project-memory/observations.jsonl
 .project-memory/instincts.md
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+.Python
+.venv/
+venv/
+env/
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Local databases and env files
+*.db
+.env
+.env.*
+
+# Node/frontend
+node_modules/
+dist/
+build/
+.vite/
+
+# IDE/editor
+.idea/
+.vscode/
