@@ -209,6 +209,22 @@ Mandatory prevention controls:
 - Before validating LLM-router behavior, run `ollama list` and confirm required local models exist.
 - Keep explicit env keys for router/synthesis models and document pull commands in delivery notes.
 
+### 2026-02-18 FTS5 Wrong-Answer Regression (Content + Retrieval)
+
+Observed gaps:
+
+- URL ingestion from HTML produced nav/script-heavy markdown, polluting retrieval chunks.
+- `create_from_file` generated `.md.md` vault paths, causing identity drift and duplicate note paths.
+- Query terms with English stopwords (`what is ...`) hurt lexical precision for definition queries.
+- Retrieval judge short-circuited on score/hit threshold, skipping LLM relevance checks in critical cases.
+
+Mandatory prevention controls:
+
+- Re-crawl authoritative docs into clean markdown before debugging answer quality.
+- Ensure file ingestion normalizes vault path to one `.md` suffix only.
+- Filter high-frequency stopwords in FTS query preparation for better lexical precision.
+- For web_research intent, force at least one LLM retrieval-judge call before finalizing no-web path.
+
 ## Skills
 A skill is a set of local instructions to follow that is stored in a `SKILL.md` file.
 

@@ -73,13 +73,14 @@ class QueryRouterService:
         results: list[dict[str, Any]],
         min_score: float,
         min_hits: int,
+        force_llm_judge: bool = False,
     ) -> tuple[bool, bool]:
         if not results:
             return False, False
         # Fast-path pass avoids unnecessary LLM calls.
         top_score = float(results[0].get("score") or 0.0)
         heuristic_pass = top_score >= min_score and len(results) >= min_hits
-        if heuristic_pass:
+        if heuristic_pass and not force_llm_judge:
             return True, False
         llm_judgement = await self._judge_with_llm(
             user_query=user_query,

@@ -149,6 +149,7 @@ class AnswerService:
                 min_hits=decision.min_hits,
                 max_retries=max_retries,
                 route_diag=route_diag,
+                force_llm_judge=decision.intent == "web_research",
             )
             total_retry_count += retries_used
             for row in local_hits:
@@ -170,6 +171,7 @@ class AnswerService:
         min_hits: int,
         max_retries: int,
         route_diag: QueryRouteDiagnostics,
+        force_llm_judge: bool,
     ) -> tuple[list[dict[str, Any]], int, QueryRouteDiagnostics]:
         best: list[dict[str, Any]] = []
         retries_used = 0
@@ -182,6 +184,7 @@ class AnswerService:
                 results=results,
                 min_score=min_score,
                 min_hits=min_hits,
+                force_llm_judge=force_llm_judge,
             )
             if judge_used_llm:
                 route_diag.judge_used_llm_count += 1

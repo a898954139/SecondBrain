@@ -101,7 +101,8 @@ class IngestionService:
         source_file = Path(file_path)
         content = source_file.read_text(encoding="utf-8", errors="ignore")
         title = source_file.stem or source_file.name
-        vault_path = f"inbox/{source_file.name}.md"
+        file_name = source_file.stem if source_file.suffix else source_file.name
+        vault_path = f"inbox/{file_name}.md"
         return await self._upsert_and_index(
             title=title,
             content=content,
