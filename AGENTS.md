@@ -225,6 +225,19 @@ Mandatory prevention controls:
 - Filter high-frequency stopwords in FTS query preparation for better lexical precision.
 - For web_research intent, force at least one LLM retrieval-judge call before finalizing no-web path.
 
+### 2026-02-19 Crawl Fallback Not Triggering in Web-Research Intent
+
+Observed gaps:
+
+- For `web_research` intent, low-confidence local retrieval still returned `used_web=false` when web search source discovery returned empty.
+- Search fallback relied only on Instant Answer API, which can return sparse/empty data.
+
+Mandatory prevention controls:
+
+- `web_research` with low confidence must force web fallback attempt regardless of `allow_web_fallback`.
+- Web discovery must include multi-path fallback (Instant API -> HTML results parse -> known authoritative URL fallback for key topics).
+- Use `Skills/web-crawling` workflow to fetch markdown and feed learned source content back into ingestion.
+
 ## Skills
 A skill is a set of local instructions to follow that is stored in a `SKILL.md` file.
 

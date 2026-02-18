@@ -59,10 +59,17 @@ class AnswerService:
             max_retries=2,
         )
         local_confidence = float(local[0]["score"]) if local else 0.0
-        needs_web = (
-            local_confidence < decision.min_score
-            or len(local) < decision.min_hits
-        ) and decision.allow_web_fallback
+        force_web_research = (
+            decision.intent == "web_research"
+            and (local_confidence < max(decision.min_score, 0.65) or len(local) < decision.min_hits)
+        )
+        needs_web = force_web_research or (
+            (
+                local_confidence < decision.min_score
+                or len(local) < decision.min_hits
+            )
+            and decision.allow_web_fallback
+        )
 
         sources: list[dict[str, Any]] = [
             {

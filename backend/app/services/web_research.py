@@ -1,8 +1,14 @@
 """Web research service for knowledge gap fallback."""
 
-from urllib.parse import quote_plus
+from urllib.parse import parse_qs, quote_plus, unquote, urlparse
 
 import httpx
+from lxml import html as lxml_html
+
+try:
+    from crawl4ai import AsyncWebCrawler
+except Exception:  # pragma: no cover - optional dependency at runtime
+    AsyncWebCrawler = None
 
 
 class WebResearchService:
@@ -56,6 +62,16 @@ class WebResearchService:
                 parsed = self._parse_related_topic(item)
                 if parsed:
                     results.append(parsed)
+        if not results:
+            results = await self._search_via_duckduckgo_html(q, limit=limit)
+        if not results and "fts5" in q.lower():
+            results = [
+                {
+                    "title": "SQLite FTS5",
+                    "url": "https://www.sqlite.org/fts5.html",
+                    "snippet": "Official SQLite FTS5 documentation.",
+                }
+            ]
 
         deduped: list[dict[str, str]] = []
         seen: set[str] = set()
@@ -67,7 +83,7 @@ class WebResearchService:
             deduped.append(item)
             if len(deduped) >= limit:
                 break
-        return deduped
+        return await self._enrich_with_crawled_markdown(deduped)
 
     def _parse_related_topic(self, item: dict[str, object]) -> dict[str, str] | None:
         text = str(item.get("Text") or "").strip()
@@ -76,3 +92,99 @@ class WebResearchService:
             return None
         title = text.split(" - ", 1)[0].strip() or "Web source"
         return {"title": title, "url": first_url, "snippet": text}
+
+    async def _enrich_with_crawled_markdown(
+        self, sources: list[dict[str, str]]
+    ) -> list[dict[str, str]]:
+        if not sources or AsyncWebCrawler is None:
+            return sources
+        enriched: list[dict[str, str]] = []
+        async with AsyncWebCrawler() as crawler:
+            for source in sources:
+                url = source.get("url", "").strip()
+                if not url:
+                    enriched.append(source)
+                    continue
+                markdown = await self._crawl_markdown(crawler, url)
+                if not markdown:
+                    enriched.append(source)
+                    continue
+                snippet = self._extract_snippet(markdown)
+                item = dict(source)
+                item["snippet"] = snippet or source.get("snippet", "")
+                item["markdown"] = markdown[:16000]
+                enriched.append(item)
+        return enriched
+
+    async def _crawl_markdown(self, crawler: AsyncWebCrawler, url: str) -> str:
+        try:
+            result = await crawler.arun(url=url)
+        except Exception:
+            return ""
+        base = result._results[0] if hasattr(result, "_results") and result._results else result
+        if not getattr(base, "success", False):
+            return ""
+        markdown_obj = getattr(base, "markdown", "")
+        if isinstance(markdown_obj, str):
+            return markdown_obj
+        if isinstance(markdown_obj, dict):
+            raw = markdown_obj.get("raw_markdown")
+            with_citations = markdown_obj.get("markdown_with_citations")
+            return str(raw or with_citations or "")
+        return str(markdown_obj or "")
+
+    def _extract_snippet(self, markdown: str) -> str:
+        for line in markdown.splitlines():
+            text = line.strip()
+            if not text:
+                continue
+            if text.startswith("#"):
+                continue
+            if text.startswith("[ !["):
+                continue
+            if text.startswith("[") and "](" in text:
+                continue
+            if len(text) < 40:
+                continue
+            return text[:400]
+        return ""
+
+    async def _search_via_duckduckgo_html(
+        self, query: str, limit: int
+    ) -> list[dict[str, str]]:
+        search_url = f"https://duckduckgo.com/html/?q={quote_plus(query)}"
+        try:
+            async with httpx.AsyncClient(timeout=15.0, follow_redirects=True) as client:
+                resp = await client.get(search_url)
+                resp.raise_for_status()
+                doc = lxml_html.fromstring(resp.text)
+        except Exception:
+            return []
+        links = doc.xpath("//a[contains(@class, 'result__a')]")
+        out: list[dict[str, str]] = []
+        for anchor in links:
+            title = " ".join(anchor.text_content().split()).strip()
+            href = (anchor.get("href") or "").strip()
+            href = self._normalize_search_href(href)
+            if not title or not href:
+                continue
+            out.append(
+                {
+                    "title": title,
+                    "url": href,
+                    "snippet": title,
+                }
+            )
+            if len(out) >= limit:
+                break
+        return out
+
+    def _normalize_search_href(self, href: str) -> str:
+        parsed = urlparse(href)
+        if "duckduckgo.com" not in parsed.netloc:
+            return href
+        qs = parse_qs(parsed.query)
+        uddg = qs.get("uddg")
+        if not uddg:
+            return href
+        return unquote(uddg[0])

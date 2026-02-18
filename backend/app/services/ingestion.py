@@ -159,6 +159,13 @@ class IngestionService:
             lines.append(f"{idx}. [{src_title}]({src_url})")
             if src_snippet:
                 lines.append(f"   - {src_snippet}")
+            src_markdown = source.get("markdown") or ""
+            if src_markdown:
+                lines.append("")
+                lines.append(f"### Source {idx} Extract")
+                lines.append("")
+                lines.append(src_markdown[:8000])
+                lines.append("")
         content = "\n".join(lines)
         return await self._upsert_and_index(
             title=title,

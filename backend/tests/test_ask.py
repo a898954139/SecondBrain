@@ -5,7 +5,12 @@ from pathlib import Path
 import pytest
 
 from app.config import settings
-from app.services.query_router import QueryRouterService
+from app.services.answering import AnswerService
+from app.services.query_router import (
+    QueryRouteDecision,
+    QueryRouteDiagnostics,
+    QueryRouterService,
+)
 from app.services.reasoning import ReasoningService
 from app.services.search import HybridSearchService
 from app.services.web_research import WebResearchService
@@ -138,3 +143,67 @@ async def test_ask_chat_intent_short_circuit(async_client, monkeypatch):
     body = resp.json()
     assert body["intent"] == "chat"
     assert body["sources"] == []
+
+
+@pytest.mark.asyncio
+async def test_ask_forces_web_fallback_for_web_research_low_confidence(monkeypatch, db_session):
+    """Web-research intent should crawl when local confidence is insufficient."""
+
+    async def fake_decide(self, query: str):  # noqa: ARG001
+        return (
+            QueryRouteDecision(
+                intent="web_research",
+                rewritten_query="how use fts5",
+                subqueries=["how use fts5"],
+                min_score=0.6,
+                min_hits=2,
+                allow_web_fallback=False,
+            ),
+            QueryRouteDiagnostics(
+                route_used_llm=True,
+                route_used_fallback=False,
+                judge_used_llm_count=0,
+                judge_used_fallback_count=0,
+            ),
+        )
+
+    async def fake_hybrid_search(self, query: str, limit: int = 10):  # noqa: ARG001
+        return [
+            {
+                "id": 1,
+                "title": "fts5",
+                "file_path": "inbox/fts5.md",
+                "summary": None,
+                "tags": [],
+                "score": 0.41,
+                "snippet": "partial snippet",
+            }
+        ]
+
+    async def fake_judge(self, **kwargs):  # noqa: ARG001
+        return False, True
+
+    async def fake_web_search(self, query: str, limit: int = 5):  # noqa: ARG001
+        return [
+            {
+                "title": "SQLite FTS5",
+                "url": "https://www.sqlite.org/fts5.html",
+                "snippet": "FTS5 usage",
+                "markdown": "# usage",
+            }
+        ]
+
+    async def fake_synthesize(self, *, query: str, sources: list[dict[str, str]]):  # noqa: ARG001
+        return "Use CREATE VIRTUAL TABLE ... [S1]"
+
+    monkeypatch.setattr(QueryRouterService, "decide", fake_decide)
+    monkeypatch.setattr(QueryRouterService, "judge_retrieval", fake_judge)
+    monkeypatch.setattr(HybridSearchService, "search", fake_hybrid_search)
+    monkeypatch.setattr(WebResearchService, "search", fake_web_search)
+    monkeypatch.setattr(ReasoningService, "synthesize_answer", fake_synthesize)
+
+    service = AnswerService(db_session)
+    body = await service.ask("how can i use fts5", limit=5, auto_learn=False)
+    assert body["intent"] == "web_research"
+    assert body["used_web"] is True
+    assert any(source["source_type"] == "web" for source in body["sources"])
