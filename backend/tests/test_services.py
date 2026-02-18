@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 
 import pytest
-from sqlalchemy import func, select
+from sqlalchemy import func, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import Note, NoteChunk, NoteChunkEmbedding
@@ -108,3 +108,30 @@ async def test_hybrid_search_service(db_session: AsyncSession):
 
     empty = await service.search("query-with-no-hit-zzz", limit=5)
     assert isinstance(empty, list)
+
+
+@pytest.mark.asyncio
+async def test_hybrid_search_graceful_when_embeddings_table_missing(
+    db_session: AsyncSession,
+):
+    """Search should not crash if semantic table is missing."""
+    note = Note(title="LexicalOnly", file_path="inbox/lexical.md", processing_status="completed")
+    db_session.add(note)
+    await db_session.flush()
+    chunk = NoteChunk(
+        note_id=note.id,
+        chunk_index=0,
+        content="SQLite FTS5 tokenizer setup",
+        section="DB",
+        token_count=4,
+    )
+    db_session.add(chunk)
+    await db_session.flush()
+
+    await db_session.execute(text("DROP TABLE IF EXISTS note_chunk_embeddings"))
+    await db_session.flush()
+
+    service = HybridSearchService(db_session)
+    results = await service.search("SQLite tokenizer", limit=5)
+    assert isinstance(results, list)
+    assert len(results) >= 1

@@ -8,7 +8,7 @@ from typing import Any
 from sqlalchemy import select, text
 from sqlalchemy.exc import OperationalError
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.orm import selectinload
+from sqlalchemy.orm import noload, selectinload
 
 from app.models import Note
 from app.services.embedding import EmbeddingService, cosine_similarity
@@ -149,7 +149,10 @@ class HybridSearchService:
                 """
             )
         )
-        rows = (await self.db.execute(stmt)).mappings().all()
+        try:
+            rows = (await self.db.execute(stmt)).mappings().all()
+        except OperationalError:
+            return []
         scored: list[dict[str, Any]] = []
         for row in rows:
             try:
@@ -173,7 +176,12 @@ class HybridSearchService:
             return {}
         query = (
             select(Note)
-            .options(selectinload(Note.tags))
+            .options(
+                selectinload(Note.tags),
+                noload(Note.chunks),
+                noload(Note.outgoing_links),
+                noload(Note.incoming_links),
+            )
             .where(Note.id.in_(note_ids))
         )
         notes = (await self.db.execute(query)).scalars().all()

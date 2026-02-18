@@ -15,15 +15,25 @@ const setText = (el, text) => {
 
 const pretty = (obj) => JSON.stringify(obj, null, 2);
 
+const parseApiResponse = async (response) => {
+  const contentType = response.headers.get("content-type") || "";
+  const isJson = contentType.includes("application/json");
+  if (isJson) {
+    return response.json();
+  }
+  const text = await response.text();
+  return { detail: text || `HTTP ${response.status}` };
+};
+
 const postJson = async (url, payload) => {
   const response = await fetch(url, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(payload),
   });
-  const data = await response.json();
+  const data = await parseApiResponse(response);
   if (!response.ok) {
-    throw new Error(data.detail || `Request failed: ${response.status}`);
+    throw new Error(data.detail || `Request failed: HTTP ${response.status}`);
   }
   return data;
 };
@@ -66,8 +76,10 @@ searchForm.addEventListener("submit", async (event) => {
 
     const params = new URLSearchParams({ q: query, limit: String(limit) });
     const response = await fetch(`/api/v1/search?${params.toString()}`);
-    const data = await response.json();
-    if (!response.ok) throw new Error(data.detail || "Search failed");
+    const data = await parseApiResponse(response);
+    if (!response.ok) {
+      throw new Error(data.detail || `Search failed: HTTP ${response.status}`);
+    }
 
     setText(searchState, `${data.total} result(s)`);
     if (data.items.length === 0) {

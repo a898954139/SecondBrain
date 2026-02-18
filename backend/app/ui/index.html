@@ -46,10 +46,21 @@
         <article class="card card-wide">
           <h2>Hybrid Search</h2>
           <form id="search-form" class="search-form">
-            <label for="query-input">Query</label>
-            <input id="query-input" type="text" placeholder="NullReferenceException guard clause" required />
-            <label for="limit-input">Limit</label>
-            <input id="limit-input" type="number" min="1" max="50" value="10" />
+            <div class="field field-query">
+              <label for="query-input">Query</label>
+              <input
+                id="query-input"
+                type="text"
+                placeholder="輸入語句或關鍵詞，例如：NullReferenceException guard clause"
+                autocomplete="off"
+                spellcheck="false"
+                required
+              />
+            </div>
+            <div class="field field-limit">
+              <label for="limit-input">Limit</label>
+              <input id="limit-input" type="number" min="1" max="50" value="10" />
+            </div>
             <button type="submit">Search</button>
           </form>
           <p class="query-help">Query 可輸入中文、英文、數字，建議用關鍵詞而不是單一數字。</p>

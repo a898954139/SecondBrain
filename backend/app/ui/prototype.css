@@ -135,8 +135,22 @@ button:hover {
 }
 
 .search-form {
-  grid-template-columns: 1fr 90px auto;
+  grid-template-columns: 1fr 130px auto;
   align-items: end;
+  gap: 0.7rem;
+}
+
+.field {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.field-query {
+  grid-column: 1 / 2;
+}
+
+.field-limit {
+  grid-column: 2 / 3;
 }
 
 .hint {
@@ -219,5 +233,9 @@ button:hover {
   }
   .search-form {
     grid-template-columns: 1fr;
+  }
+  .field-query,
+  .field-limit {
+    grid-column: auto;
   }
 }
