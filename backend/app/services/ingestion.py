@@ -11,6 +11,7 @@ import httpx
 from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.config import settings
 from app.models import Note, NoteChunk, NoteChunkEmbedding
 from app.services.chunker import split_markdown_semantic
 from app.services.embedding import EmbeddingService
@@ -56,6 +57,39 @@ def _safe_note_filename(name: str) -> str:
     return (safe or "web-note")[:180]
 
 
+def _escape_yaml_value(value: str) -> str:
+    escaped = value.replace("\\", "\\\\").replace('"', '\\"')
+    return f'"{escaped}"'
+
+
+def _render_note_markdown(
+    title: str,
+    content: str,
+    *,
+    note_id: int,
+    file_path: str,
+    source_type: str,
+    source_url: str | None,
+    source_file: str | None,
+    indexed_at: datetime | None,
+) -> str:
+    lines = [
+        "---",
+        f"id: {note_id}",
+        f"title: {_escape_yaml_value(title)}",
+        f'file_path: {_escape_yaml_value(file_path)}',
+        f'source_type: {_escape_yaml_value(source_type)}',
+    ]
+    if source_url:
+        lines.append(f"source_url: {_escape_yaml_value(source_url)}")
+    if source_file:
+        lines.append(f"source_file: {_escape_yaml_value(source_file)}")
+    if indexed_at:
+        lines.append(f"indexed_at: {_escape_yaml_value(indexed_at.isoformat())}")
+    lines.extend(["---", "", f"# {title}", "", content.strip(), ""])
+    return "\n".join(lines)
+
+
 class IngestionService:
     """Handle note ingestion and incremental indexing."""
 
@@ -93,6 +127,44 @@ class IngestionService:
             file_path=vault_path,
             source_type="url",
             source_url=normalized_url,
+        )
+
+    async def create_from_web_research(
+        self,
+        query: str,
+        answer: str,
+        sources: list[dict[str, str]],
+    ) -> Note:
+        title = f"web research {query}".strip()[:500]
+        safe_name = _safe_note_filename(title)
+        vault_path = f"learning/{safe_name}.md"
+        source_url = next((s.get("url") for s in sources if s.get("url")), None)
+        lines = [
+            "## Query",
+            "",
+            query.strip(),
+            "",
+            "## Answer",
+            "",
+            answer.strip(),
+            "",
+            "## Sources",
+            "",
+        ]
+        for idx, source in enumerate(sources, start=1):
+            src_title = source.get("title") or "Untitled source"
+            src_url = source.get("url") or ""
+            src_snippet = source.get("snippet") or ""
+            lines.append(f"{idx}. [{src_title}]({src_url})")
+            if src_snippet:
+                lines.append(f"   - {src_snippet}")
+        content = "\n".join(lines)
+        return await self._upsert_and_index(
+            title=title,
+            content=content,
+            file_path=vault_path,
+            source_type="web_research",
+            source_url=source_url,
         )
 
     async def _upsert_and_index(
@@ -139,8 +211,45 @@ class IngestionService:
         note.processing_status = "completed"
         note.indexed_at = datetime.now(UTC)
         note.embedding_model = self.embedding.model_name
+        self._write_to_vault(
+            note_id=note.id,
+            title=title,
+            content=content,
+            file_path=file_path,
+            source_type=source_type,
+            source_url=source_url,
+            source_file=source_file,
+            indexed_at=note.indexed_at,
+        )
         await self.db.flush()
         return note
+
+    def _write_to_vault(
+        self,
+        *,
+        note_id: int,
+        title: str,
+        content: str,
+        file_path: str,
+        source_type: str,
+        source_url: str | None,
+        source_file: str | None,
+        indexed_at: datetime | None,
+    ) -> None:
+        vault_root = settings.get_vault_path()
+        output_path = vault_root / file_path
+        output_path.parent.mkdir(parents=True, exist_ok=True)
+        markdown = _render_note_markdown(
+            title=title,
+            content=content,
+            note_id=note_id,
+            file_path=file_path,
+            source_type=source_type,
+            source_url=source_url,
+            source_file=source_file,
+            indexed_at=indexed_at,
+        )
+        output_path.write_text(markdown, encoding="utf-8")
 
     async def _reindex_chunks(self, note: Note, content: str) -> None:
         await self.db.execute(

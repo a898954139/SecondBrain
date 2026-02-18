@@ -1,6 +1,7 @@
 const urlForm = document.getElementById("url-form");
 const fileForm = document.getElementById("file-form");
 const searchForm = document.getElementById("search-form");
+const askForm = document.getElementById("ask-form");
 
 const urlResult = document.getElementById("url-result");
 const fileResult = document.getElementById("file-result");
@@ -8,6 +9,10 @@ const searchState = document.getElementById("search-state");
 const searchResults = document.getElementById("search-results");
 const queryInput = document.getElementById("query-input");
 const limitInput = document.getElementById("limit-input");
+const askInput = document.getElementById("ask-input");
+const askLimitInput = document.getElementById("ask-limit-input");
+const askState = document.getElementById("ask-state");
+const askResult = document.getElementById("ask-result");
 
 const setText = (el, text) => {
   el.textContent = text;
@@ -109,4 +114,35 @@ document.querySelectorAll(".chip").forEach((chip) => {
     queryInput.value = chip.dataset.query || "";
     queryInput.focus();
   });
+});
+
+askForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const query = askInput.value.trim();
+  const limit = Number(askLimitInput.value || 5);
+  if (!query) return;
+
+  try {
+    setText(askState, "Thinking...");
+    const response = await fetch("/api/v1/ask", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        query,
+        limit,
+        auto_learn: true,
+      }),
+    });
+    const data = await parseApiResponse(response);
+    if (!response.ok) {
+      throw new Error(data.detail || `Ask failed: HTTP ${response.status}`);
+    }
+    setText(
+      askState,
+      `confidence=${Number(data.confidence || 0).toFixed(3)} | used_web=${Boolean(data.used_web)}`
+    );
+    setText(askResult, pretty(data));
+  } catch (error) {
+    setText(askState, `Error: ${error.message}`);
+  }
 });

@@ -182,3 +182,17 @@ Mandatory prevention controls:
 - Frontend fetch handlers must parse by `Content-Type` and handle non-JSON error bodies safely.
 - Every UI/API delivery must pass `make verify-e2e` before completion.
 - Final delivery message must state which e2e checks were run and results.
+
+### 2026-02-18 Learning-Mode Delivery Gaps
+
+Observed gaps:
+
+- The system was treated as "hybrid retrieval only" and shipped without ask-time web fallback.
+- Notes were indexed in DB but not always persisted as markdown files inside vault path.
+- Project docs diverged from implementation scope, causing mismatched expectations.
+
+Mandatory prevention controls:
+
+- `/ask`-style flow must be the default interaction path for "answer questions" UX.
+- Ingestion paths must persist markdown artifacts under configured vault path, not metadata only.
+- Every major capability change must update spec docs in `docs/plans/` within the same delivery.

@@ -1,6 +1,7 @@
 """Service layer package."""
 
+from app.services.answering import AnswerService
 from app.services.ingestion import IngestionService
 from app.services.search import HybridSearchService
 
-__all__ = ["IngestionService", "HybridSearchService"]
+__all__ = ["IngestionService", "HybridSearchService", "AnswerService"]

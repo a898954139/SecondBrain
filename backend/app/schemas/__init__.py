@@ -1,5 +1,6 @@
 """Pydantic schemas package."""
 
+from app.schemas.ask import AskRequest, AskResponse, AskSource
 from app.schemas.config import ConfigCreate, ConfigResponse, ConfigUpdate
 from app.schemas.note import (
     NoteCreate,
@@ -25,4 +26,7 @@ __all__ = [
     "ConfigCreate",
     "ConfigResponse",
     "ConfigUpdate",
+    "AskRequest",
+    "AskResponse",
+    "AskSource",
 ]

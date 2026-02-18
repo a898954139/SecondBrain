@@ -73,6 +73,30 @@
           <div id="search-state" class="hint">No query yet.</div>
           <div id="search-results" class="results-list"></div>
         </article>
+
+        <article class="card card-wide">
+          <h2>Ask + Learn</h2>
+          <form id="ask-form" class="search-form">
+            <div class="field field-query">
+              <label for="ask-input">Question</label>
+              <input
+                id="ask-input"
+                type="text"
+                placeholder="例如：FTS5 是什麼？"
+                autocomplete="off"
+                spellcheck="false"
+                required
+              />
+            </div>
+            <div class="field field-limit">
+              <label for="ask-limit-input">Limit</label>
+              <input id="ask-limit-input" type="number" min="1" max="20" value="5" />
+            </div>
+            <button type="submit">Ask</button>
+          </form>
+          <div id="ask-state" class="hint">No question yet.</div>
+          <pre id="ask-result" class="result"></pre>
+        </article>
       </section>
     </main>
 

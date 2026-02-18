@@ -1,0 +1,33 @@
+"""Schemas for ask-with-learning workflow."""
+
+from pydantic import BaseModel, Field
+
+
+class AskRequest(BaseModel):
+    """Ask payload."""
+
+    query: str = Field(..., min_length=1, max_length=1000)
+    limit: int = Field(default=5, ge=1, le=20)
+    auto_learn: bool = Field(default=True)
+
+
+class AskSource(BaseModel):
+    """Single source used in final answer."""
+
+    source_type: str
+    title: str
+    url: str | None = None
+    snippet: str | None = None
+    score: float | None = None
+
+
+class AskResponse(BaseModel):
+    """Ask response with traceable sources and learning output."""
+
+    query: str
+    answer: str
+    used_web: bool
+    confidence: float = Field(ge=0.0, le=1.0)
+    sources: list[AskSource] = Field(default_factory=list)
+    learned_note_id: int | None = None
+    learned_file_path: str | None = None

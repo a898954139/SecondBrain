@@ -58,6 +58,15 @@ with httpx.Client(timeout=10.0) as c:
     assert "application/json" in resp.headers.get("content-type", ""), resp.headers.get("content-type")
     body = resp.json()
     assert "items" in body and "total" in body and "query" in body
+
+    ask = c.post(
+        f"{base}/api/v1/ask",
+        json={"query": "FTS5 是什麼", "limit": 3, "auto_learn": False},
+    )
+    assert ask.status_code == 200, ask.status_code
+    assert "application/json" in ask.headers.get("content-type", ""), ask.headers.get("content-type")
+    ask_body = ask.json()
+    assert "answer" in ask_body and "sources" in ask_body and "used_web" in ask_body
 PY
 
 echo "Prototype e2e smoke passed."
