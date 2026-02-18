@@ -67,6 +67,7 @@ with httpx.Client(timeout=10.0) as c:
     assert "application/json" in ask.headers.get("content-type", ""), ask.headers.get("content-type")
     ask_body = ask.json()
     assert "answer" in ask_body and "sources" in ask_body and "used_web" in ask_body
+    assert "intent" in ask_body and "retry_count" in ask_body
 PY
 
 echo "Prototype e2e smoke passed."

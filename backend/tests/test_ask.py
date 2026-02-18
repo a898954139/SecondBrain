@@ -5,6 +5,7 @@ from pathlib import Path
 import pytest
 
 from app.config import settings
+from app.services.reasoning import ReasoningService
 from app.services.search import HybridSearchService
 from app.services.web_research import WebResearchService
 
@@ -23,6 +24,10 @@ async def test_ask_web_fallback_and_learning(async_client, tmp_path: Path, monke
         ]
 
     monkeypatch.setattr(WebResearchService, "search", fake_search)
+    async def fake_synthesize(self, *, query: str, sources: list[dict[str, str]]):  # noqa: ARG001
+        return "FTS5 is SQLite full-text search [S1]."
+
+    monkeypatch.setattr(ReasoningService, "synthesize_answer", fake_synthesize)
     original_vault = settings.vault_path
     settings.vault_path = tmp_path / "vault"
     try:
@@ -40,6 +45,8 @@ async def test_ask_web_fallback_and_learning(async_client, tmp_path: Path, monke
         assert body["learned_note_id"] is not None
         assert body["learned_file_path"].startswith("learning/")
         assert any(source["source_type"] == "web" for source in body["sources"])
+        assert body["intent"] == "vault_lookup"
+        assert body["rewritten_query"]
         output = settings.vault_path / body["learned_file_path"]
         assert output.exists()
     finally:
@@ -81,6 +88,10 @@ async def test_ask_self_rag_retry_stops_after_good_recall(async_client, monkeypa
 
     monkeypatch.setattr(HybridSearchService, "search", fake_hybrid_search)
     monkeypatch.setattr(WebResearchService, "search", fake_web_search)
+    async def fake_synthesize(self, *, query: str, sources: list[dict[str, str]]):  # noqa: ARG001
+        return None
+
+    monkeypatch.setattr(ReasoningService, "synthesize_answer", fake_synthesize)
 
     resp = await async_client.post(
         "/api/v1/ask",
@@ -91,3 +102,17 @@ async def test_ask_self_rag_retry_stops_after_good_recall(async_client, monkeypa
     assert body["used_web"] is False
     assert body["confidence"] >= 0.74
     assert len(calls) >= 2
+    assert body["retry_count"] >= 1
+
+
+@pytest.mark.asyncio
+async def test_ask_chat_intent_short_circuit(async_client):
+    """Chat intent should not run retrieval pipeline."""
+    resp = await async_client.post(
+        "/api/v1/ask",
+        json={"query": "hello", "limit": 5, "auto_learn": False},
+    )
+    assert resp.status_code == 200, resp.text
+    body = resp.json()
+    assert body["intent"] == "chat"
+    assert body["sources"] == []

@@ -139,7 +139,7 @@ askForm.addEventListener("submit", async (event) => {
     }
     setText(
       askState,
-      `confidence=${Number(data.confidence || 0).toFixed(3)} | used_web=${Boolean(data.used_web)}`
+      `intent=${data.intent || "unknown"} | confidence=${Number(data.confidence || 0).toFixed(3)} | used_web=${Boolean(data.used_web)} | retries=${Number(data.retry_count || 0)}`
     );
     setText(askResult, pretty(data));
   } catch (error) {

@@ -31,3 +31,7 @@ class AskResponse(BaseModel):
     sources: list[AskSource] = Field(default_factory=list)
     learned_note_id: int | None = None
     learned_file_path: str | None = None
+    intent: str | None = None
+    rewritten_query: str | None = None
+    subqueries: list[str] = Field(default_factory=list)
+    retry_count: int = 0

@@ -52,6 +52,12 @@ This is not tool chaining only; it is a continuous learn-and-recall loop.
   - stop on sufficient recall or max retries
 - This introduces "think-before-retrieve" behavior without breaking existing `/ask` API shape.
 
+### 2.6 LLM Synthesis Layer (Local Ollama)
+
+- `ReasoningService` attempts answer synthesis with local Ollama model (`SECOND_BRAIN_OLLAMA_MODEL_AGENT`).
+- Prompt enforces citation markers (`[S1]`, `[S2]`) and no-fabrication behavior.
+- If Ollama/model is unavailable, service falls back to deterministic template answer composition.
+
 ### 2.3 Autonomous Learning Writeback
 
 - When web fallback is used and `auto_learn=true`:

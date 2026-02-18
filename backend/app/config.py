@@ -43,6 +43,7 @@ class Settings(BaseSettings):
     ollama_model_summary: str = "llama3.2"
     ollama_model_categorize: str = "llama3.2"
     ollama_model_link: str = "llama3.2"
+    ollama_model_agent: str = "llama3.2"
 
     # File limits
     max_file_size_mb: int = 10

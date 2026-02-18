@@ -6,6 +6,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.services.ingestion import IngestionService
 from app.services.query_router import QueryRouteDecision, QueryRouterService
+from app.services.reasoning import ReasoningService
 from app.services.search import HybridSearchService
 from app.services.web_research import WebResearchService
 
@@ -16,6 +17,7 @@ class AnswerService:
     def __init__(self, db: AsyncSession):
         self.db = db
         self.router = QueryRouterService()
+        self.reasoning_service = ReasoningService()
         self.search_service = HybridSearchService(db)
         self.ingestion_service = IngestionService(db)
         self.web_research_service = WebResearchService()
@@ -37,9 +39,13 @@ class AnswerService:
                 "sources": [],
                 "learned_note_id": None,
                 "learned_file_path": None,
+                "intent": decision.intent,
+                "rewritten_query": decision.rewritten_query,
+                "subqueries": decision.subqueries,
+                "retry_count": 0,
             }
 
-        local = await self._retrieve_with_self_rag(
+        local, retry_count = await self._retrieve_with_self_rag(
             decision=decision,
             limit=limit,
             max_retries=2,
@@ -74,7 +80,19 @@ class AnswerService:
                 for item in web_sources
             )
 
-        answer = self._compose_answer(query=query, local=local, web=web_sources)
+        synthesized = await self.reasoning_service.synthesize_answer(
+            query=query,
+            sources=[
+                {
+                    "source_type": str(item["source_type"]),
+                    "title": str(item["title"]),
+                    "url": str(item.get("url") or ""),
+                    "snippet": str(item.get("snippet") or ""),
+                }
+                for item in sources
+            ],
+        )
+        answer = synthesized or self._compose_answer(query=query, local=local, web=web_sources)
         learned_note_id: int | None = None
         learned_file_path: str | None = None
         if web_sources and auto_learn:
@@ -95,6 +113,10 @@ class AnswerService:
             "sources": sources,
             "learned_note_id": learned_note_id,
             "learned_file_path": learned_file_path,
+            "intent": decision.intent,
+            "rewritten_query": decision.rewritten_query,
+            "subqueries": decision.subqueries,
+            "retry_count": retry_count,
         }
 
     async def _retrieve_with_self_rag(
@@ -103,16 +125,18 @@ class AnswerService:
         decision: QueryRouteDecision,
         limit: int,
         max_retries: int,
-    ) -> list[dict[str, Any]]:
+    ) -> tuple[list[dict[str, Any]], int]:
         merged: dict[int, dict[str, Any]] = {}
+        total_retry_count = 0
         for subquery in decision.subqueries:
-            local_hits = await self._search_with_retry(
+            local_hits, retries_used = await self._search_with_retry(
                 base_query=subquery,
                 limit=limit,
                 min_score=decision.min_score,
                 min_hits=decision.min_hits,
                 max_retries=max_retries,
             )
+            total_retry_count += retries_used
             for row in local_hits:
                 row_id = int(row["id"])
                 existing = merged.get(row_id)
@@ -121,7 +145,7 @@ class AnswerService:
                 ):
                     merged[row_id] = row
         ranked = sorted(merged.values(), key=lambda x: float(x.get("score") or 0.0), reverse=True)
-        return ranked[:limit]
+        return ranked[:limit], total_retry_count
 
     async def _search_with_retry(
         self,
@@ -131,8 +155,9 @@ class AnswerService:
         min_score: float,
         min_hits: int,
         max_retries: int,
-    ) -> list[dict[str, Any]]:
+    ) -> tuple[list[dict[str, Any]], int]:
         best: list[dict[str, Any]] = []
+        retries_used = 0
         for attempt in range(max_retries + 1):
             query = self.router.rewrite_for_retry(base_query, attempt)
             results = await self.search_service.search(query=query, limit=limit)
@@ -141,13 +166,15 @@ class AnswerService:
                 min_score=min_score,
                 min_hits=min_hits,
             ):
-                return results
+                return results, retries_used
             if len(results) > len(best):
                 best = results
             elif results and best:
                 if float(results[0].get("score") or 0.0) > float(best[0].get("score") or 0.0):
                     best = results
-        return best
+            if attempt < max_retries:
+                retries_used += 1
+        return best, retries_used
 
     def _is_retrieval_good_enough(
         self,
