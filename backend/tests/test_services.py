@@ -10,7 +10,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.models import Note, NoteChunk, NoteChunkEmbedding
 from app.services.chunker import split_markdown_semantic
 from app.services.embedding import EmbeddingService, cosine_similarity
-from app.services.ingestion import IngestionService, _strip_html_to_text
+from app.services.ingestion import (
+    IngestionService,
+    _derive_title_from_url,
+    _normalize_source_url,
+    _safe_note_filename,
+    _strip_html_to_text,
+)
 from app.services.search import HybridSearchService
 
 
@@ -39,6 +45,20 @@ def test_strip_html_to_text():
     assert "Title" in cleaned
     assert "Hello" in cleaned
     assert "<h1>" not in cleaned
+
+
+def test_url_normalization_and_filename_sanitization():
+    url = (
+        "https://sqlite.ac.cn/fts5.html#:~:text=FTS5%20%E6%98%AF%E4%B8%80%E4%B8%AASQLite"
+    )
+    normalized = _normalize_source_url(url)
+    assert normalized == "https://sqlite.ac.cn/fts5.html"
+
+    title = _derive_title_from_url(normalized)
+    assert title == "fts5"
+
+    safe = _safe_note_filename("fts5.html#:~:text=hello world")
+    assert safe == "fts5.htmltexthello_world"
 
 
 def test_prepare_fts_query_tokenization():

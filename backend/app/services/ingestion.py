@@ -5,6 +5,7 @@ import json
 import re
 from datetime import UTC, datetime
 from pathlib import Path
+from urllib.parse import unquote, urlsplit, urlunsplit
 
 import httpx
 from sqlalchemy import delete, select
@@ -22,6 +23,37 @@ def _sha256(text: str) -> str:
 def _strip_html_to_text(content: str) -> str:
     # Basic fallback sanitizer. Full readability extraction can be added later.
     return re.sub(r"<[^>]+>", " ", content).replace("&nbsp;", " ").strip()
+
+
+def _normalize_source_url(url: str) -> str:
+    """Normalize URL for storage/index identity.
+
+    Current policy:
+    - keep scheme/netloc/path
+    - drop query and fragment to avoid noisy note identity/path
+    """
+    parsed = urlsplit(url.strip())
+    path = parsed.path or "/"
+    return urlunsplit((parsed.scheme, parsed.netloc, path, "", ""))
+
+
+def _derive_title_from_url(url: str) -> str:
+    """Create a readable title from URL path/domain."""
+    parsed = urlsplit(url)
+    raw_segment = (parsed.path.rsplit("/", 1)[-1] or "").strip("/")
+    base = unquote(raw_segment) if raw_segment else parsed.netloc or "web-note"
+    cleaned = re.sub(r"\.[A-Za-z0-9]{1,8}$", "", base)
+    cleaned = cleaned.replace("-", " ").replace("_", " ").strip()
+    return (cleaned or "web-note")[:500]
+
+
+def _safe_note_filename(name: str) -> str:
+    """Sanitize a title for vault filename safety and readability."""
+    normalized = re.sub(r"\s+", " ", name).strip()
+    # Keep letters/numbers/CJK/space/dot/hyphen/underscore.
+    safe = re.sub(r"[^0-9A-Za-z\u4e00-\u9fff ._-]", "", normalized)
+    safe = re.sub(r"\s+", "_", safe).strip("._")
+    return (safe or "web-note")[:180]
 
 
 class IngestionService:
@@ -49,16 +81,18 @@ class IngestionService:
             response = await client.get(url, headers={"Accept": "text/markdown,text/html"})
             response.raise_for_status()
             raw = response.text
+        normalized_url = _normalize_source_url(str(response.url))
         content_type = response.headers.get("content-type", "")
         content = raw if "markdown" in content_type else _strip_html_to_text(raw)
-        title = url.split("/")[-1].strip() or "web-note"
-        vault_path = f"inbox/{title}.md"
+        title = _derive_title_from_url(normalized_url)
+        safe_name = _safe_note_filename(title)
+        vault_path = f"inbox/{safe_name}.md"
         return await self._upsert_and_index(
             title=title[:500],
             content=content,
             file_path=vault_path,
             source_type="url",
-            source_url=url,
+            source_url=normalized_url,
         )
 
     async def _upsert_and_index(
