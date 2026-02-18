@@ -15,24 +15,24 @@ When rules conflict, follow the higher item in the list above.
 
 This repository adopts and enforces the following rule packs as active policy:
 
-- `/Users/anthony/.codex/rules/common/agents.md`
-- `/Users/anthony/.codex/rules/common/coding-style.md`
-- `/Users/anthony/.codex/rules/common/git-workflow.md`
-- `/Users/anthony/.codex/rules/common/hooks.md`
-- `/Users/anthony/.codex/rules/common/patterns.md`
-- `/Users/anthony/.codex/rules/common/performance.md`
-- `/Users/anthony/.codex/rules/common/security.md`
-- `/Users/anthony/.codex/rules/common/testing.md`
-- `/Users/anthony/.codex/rules/python/coding-style.md`
-- `/Users/anthony/.codex/rules/python/hooks.md`
-- `/Users/anthony/.codex/rules/python/patterns.md`
-- `/Users/anthony/.codex/rules/python/security.md`
-- `/Users/anthony/.codex/rules/python/testing.md`
-- `/Users/anthony/.codex/rules/typescript/coding-style.md`
-- `/Users/anthony/.codex/rules/typescript/hooks.md`
-- `/Users/anthony/.codex/rules/typescript/patterns.md`
-- `/Users/anthony/.codex/rules/typescript/security.md`
-- `/Users/anthony/.codex/rules/typescript/testing.md`
+- `$CODEX_HOME/rules/common/agents.md`
+- `$CODEX_HOME/rules/common/coding-style.md`
+- `$CODEX_HOME/rules/common/git-workflow.md`
+- `$CODEX_HOME/rules/common/hooks.md`
+- `$CODEX_HOME/rules/common/patterns.md`
+- `$CODEX_HOME/rules/common/performance.md`
+- `$CODEX_HOME/rules/common/security.md`
+- `$CODEX_HOME/rules/common/testing.md`
+- `$CODEX_HOME/rules/python/coding-style.md`
+- `$CODEX_HOME/rules/python/hooks.md`
+- `$CODEX_HOME/rules/python/patterns.md`
+- `$CODEX_HOME/rules/python/security.md`
+- `$CODEX_HOME/rules/python/testing.md`
+- `$CODEX_HOME/rules/typescript/coding-style.md`
+- `$CODEX_HOME/rules/typescript/hooks.md`
+- `$CODEX_HOME/rules/typescript/patterns.md`
+- `$CODEX_HOME/rules/typescript/security.md`
+- `$CODEX_HOME/rules/typescript/testing.md`
 
 ## Required Engineering Gates
 
@@ -208,3 +208,35 @@ Mandatory prevention controls:
 
 - Before validating LLM-router behavior, run `ollama list` and confirm required local models exist.
 - Keep explicit env keys for router/synthesis models and document pull commands in delivery notes.
+
+## Skills
+A skill is a set of local instructions to follow that is stored in a `SKILL.md` file.
+
+### Skill sources
+- Project-level skills root: `./Skills/`
+- Global-level skills root: `$CODEX_HOME/skills/`
+
+### Project-level auto-discovery (required)
+- Do not require manual one-by-one registration of project skills in this file.
+- Treat any file matching `./Skills/*/SKILL.md` as an available project skill.
+- When a task matches one of these project skills, use it automatically for that turn.
+- If a project skill path exists but cannot be read, report briefly and continue with fallback behavior.
+
+### How to use skills
+- Discovery: Use both sources:
+  1. Auto-discovered project skills from `./Skills/*/SKILL.md`
+  2. Global skills from `$CODEX_HOME/skills/*/SKILL.md`
+- Trigger rules: If the user names a skill (with `$SkillName` or plain text) OR the task clearly matches a skill description, you must use that skill for that turn.
+- Missing/blocked: If a named skill is not in the list or cannot be read, say so briefly and continue with the best fallback.
+- How to use a skill (progressive disclosure):
+  1. After deciding to use a skill, open its `SKILL.md` and read only enough to follow the workflow.
+  2. Resolve relative paths from the skill directory first.
+  3. Load only specific referenced files needed for the request.
+  4. Prefer provided scripts/templates over rebuilding from scratch.
+- Coordination and sequencing:
+  - If multiple skills apply, choose the minimal set that covers the request and state the order used.
+  - If an obvious skill is skipped, state why.
+- Context hygiene:
+  - Keep context small; summarize long sections.
+  - Avoid deep reference chasing unless blocked.
+- Safety and fallback: If a skill cannot be applied cleanly, state the issue and continue with the next-best approach.
