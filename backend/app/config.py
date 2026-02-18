@@ -44,6 +44,8 @@ class Settings(BaseSettings):
     ollama_model_categorize: str = "llama3.2"
     ollama_model_link: str = "llama3.2"
     ollama_model_agent: str = "llama3.2"
+    ollama_model_router: str = "qwen2.5:7b-instruct"
+    ollama_model_judge: str = "qwen2.5:7b-instruct"
 
     # File limits
     max_file_size_mb: int = 10

@@ -5,6 +5,7 @@ from pathlib import Path
 import pytest
 
 from app.config import settings
+from app.services.query_router import QueryRouterService
 from app.services.reasoning import ReasoningService
 from app.services.search import HybridSearchService
 from app.services.web_research import WebResearchService
@@ -24,6 +25,12 @@ async def test_ask_web_fallback_and_learning(async_client, tmp_path: Path, monke
         ]
 
     monkeypatch.setattr(WebResearchService, "search", fake_search)
+    async def fake_router_json(
+        self, prompt: str, *, model_name: str | None = None
+    ):  # noqa: ARG001
+        return None
+
+    monkeypatch.setattr(QueryRouterService, "_call_ollama_json", fake_router_json)
     async def fake_synthesize(self, *, query: str, sources: list[dict[str, str]]):  # noqa: ARG001
         return "FTS5 is SQLite full-text search [S1]."
 
@@ -88,6 +95,12 @@ async def test_ask_self_rag_retry_stops_after_good_recall(async_client, monkeypa
 
     monkeypatch.setattr(HybridSearchService, "search", fake_hybrid_search)
     monkeypatch.setattr(WebResearchService, "search", fake_web_search)
+    async def fake_router_json(
+        self, prompt: str, *, model_name: str | None = None
+    ):  # noqa: ARG001
+        return None
+
+    monkeypatch.setattr(QueryRouterService, "_call_ollama_json", fake_router_json)
     async def fake_synthesize(self, *, query: str, sources: list[dict[str, str]]):  # noqa: ARG001
         return None
 
@@ -106,8 +119,14 @@ async def test_ask_self_rag_retry_stops_after_good_recall(async_client, monkeypa
 
 
 @pytest.mark.asyncio
-async def test_ask_chat_intent_short_circuit(async_client):
+async def test_ask_chat_intent_short_circuit(async_client, monkeypatch):
     """Chat intent should not run retrieval pipeline."""
+    async def fake_router_json(
+        self, prompt: str, *, model_name: str | None = None
+    ):  # noqa: ARG001
+        return None
+
+    monkeypatch.setattr(QueryRouterService, "_call_ollama_json", fake_router_json)
     resp = await async_client.post(
         "/api/v1/ask",
         json={"query": "hello", "limit": 5, "auto_learn": False},

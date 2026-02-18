@@ -43,11 +43,12 @@ This is not tool chaining only; it is a continuous learn-and-recall loop.
 ### 2.5 Query Router + Self-RAG Loop
 
 - `QueryRouterService` adds:
-  - intent classification (`chat`, `vault_lookup`, `web_research`)
-  - query rewrite normalization
-  - comparison query decomposition (e.g. A vs B / A and B)
+  - intent classification (`chat`, `vault_lookup`, `web_research`) via LLM-first policy
+  - query rewrite and comparison decomposition via LLM JSON output
+  - heuristic fallback when LLM is unavailable
 - `AnswerService` now runs retrieval with retry:
   - `search(query)` -> judge quality
+  - judge step is LLM-first with score/hit fallback
   - if quality low -> rewrite broader query -> search again
   - stop on sufficient recall or max retries
 - This introduces "think-before-retrieve" behavior without breaking existing `/ask` API shape.
@@ -130,3 +131,17 @@ For each change set:
 4. `make verify`
 
 Delivery note must report e2e result explicitly.
+
+## 8. Ollama Runtime Prerequisites
+
+- Router/Judge model: `qwen2.5:7b-instruct`
+- Synthesis model: `llama3.2`
+- Embeddings model: `nomic-embed-text`
+
+Recommended pull commands:
+
+```bash
+ollama pull qwen2.5:7b-instruct
+ollama pull llama3.2
+ollama pull nomic-embed-text
+```

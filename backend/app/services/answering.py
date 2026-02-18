@@ -29,7 +29,7 @@ class AnswerService:
         limit: int = 5,
         auto_learn: bool = True,
     ) -> dict[str, Any]:
-        decision = self.router.decide(query)
+        decision = await self.router.decide(query)
         if decision.intent == "chat":
             return {
                 "query": query,
@@ -161,11 +161,14 @@ class AnswerService:
         for attempt in range(max_retries + 1):
             query = self.router.rewrite_for_retry(base_query, attempt)
             results = await self.search_service.search(query=query, limit=limit)
-            if self._is_retrieval_good_enough(
+            is_good = await self.router.judge_retrieval(
+                user_query=base_query,
+                attempt_query=query,
                 results=results,
                 min_score=min_score,
                 min_hits=min_hits,
-            ):
+            )
+            if is_good:
                 return results, retries_used
             if len(results) > len(best):
                 best = results
@@ -175,18 +178,6 @@ class AnswerService:
             if attempt < max_retries:
                 retries_used += 1
         return best, retries_used
-
-    def _is_retrieval_good_enough(
-        self,
-        *,
-        results: list[dict[str, Any]],
-        min_score: float,
-        min_hits: int,
-    ) -> bool:
-        if not results:
-            return False
-        top_score = float(results[0].get("score") or 0.0)
-        return top_score >= min_score and len(results) >= min_hits
 
     def _compose_answer(
         self,

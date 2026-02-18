@@ -196,3 +196,15 @@ Mandatory prevention controls:
 - `/ask`-style flow must be the default interaction path for "answer questions" UX.
 - Ingestion paths must persist markdown artifacts under configured vault path, not metadata only.
 - Every major capability change must update spec docs in `docs/plans/` within the same delivery.
+
+### 2026-02-18 LLM Router Runtime Prerequisite Drift
+
+Observed gaps:
+
+- LLM-first router/judge flows were implemented, but local Ollama model availability can drift across machines.
+- Environments with only remote/cloud aliases may silently degrade to heuristic fallback.
+
+Mandatory prevention controls:
+
+- Before validating LLM-router behavior, run `ollama list` and confirm required local models exist.
+- Keep explicit env keys for router/synthesis models and document pull commands in delivery notes.
