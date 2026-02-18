@@ -40,6 +40,18 @@ This is not tool chaining only; it is a continuous learn-and-recall loop.
 - Step C: if low confidence, call web research provider.
 - Step D: return a source-traceable answer composed from local + web findings.
 
+### 2.5 Query Router + Self-RAG Loop
+
+- `QueryRouterService` adds:
+  - intent classification (`chat`, `vault_lookup`, `web_research`)
+  - query rewrite normalization
+  - comparison query decomposition (e.g. A vs B / A and B)
+- `AnswerService` now runs retrieval with retry:
+  - `search(query)` -> judge quality
+  - if quality low -> rewrite broader query -> search again
+  - stop on sufficient recall or max retries
+- This introduces "think-before-retrieve" behavior without breaking existing `/ask` API shape.
+
 ### 2.3 Autonomous Learning Writeback
 
 - When web fallback is used and `auto_learn=true`:

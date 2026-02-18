@@ -5,6 +5,7 @@ from pathlib import Path
 import pytest
 
 from app.config import settings
+from app.services.search import HybridSearchService
 from app.services.web_research import WebResearchService
 
 
@@ -43,3 +44,50 @@ async def test_ask_web_fallback_and_learning(async_client, tmp_path: Path, monke
         assert output.exists()
     finally:
         settings.vault_path = original_vault
+
+
+@pytest.mark.asyncio
+async def test_ask_self_rag_retry_stops_after_good_recall(async_client, monkeypatch):
+    """Ask should retry retrieval when first pass quality is low."""
+    calls: list[str] = []
+
+    async def fake_hybrid_search(self, query: str, limit: int = 10):  # noqa: ARG001
+        calls.append(query)
+        if len(calls) == 1:
+            return []
+        return [
+            {
+                "id": 99,
+                "title": "FTS5 Notes",
+                "file_path": "inbox/fts5.md",
+                "summary": None,
+                "tags": [],
+                "score": 0.79,
+                "snippet": "FTS5 tokenizer notes",
+            },
+            {
+                "id": 100,
+                "title": "BM25 Notes",
+                "file_path": "inbox/bm25.md",
+                "summary": None,
+                "tags": [],
+                "score": 0.74,
+                "snippet": "BM25 ranking notes",
+            },
+        ]
+
+    async def fake_web_search(self, query: str, limit: int = 5):  # noqa: ARG001
+        return []
+
+    monkeypatch.setattr(HybridSearchService, "search", fake_hybrid_search)
+    monkeypatch.setattr(WebResearchService, "search", fake_web_search)
+
+    resp = await async_client.post(
+        "/api/v1/ask",
+        json={"query": "FTS5 tokenizer", "limit": 5, "auto_learn": False},
+    )
+    assert resp.status_code == 200, resp.text
+    body = resp.json()
+    assert body["used_web"] is False
+    assert body["confidence"] >= 0.74
+    assert len(calls) >= 2

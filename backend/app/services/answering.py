@@ -5,6 +5,7 @@ from typing import Any
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.services.ingestion import IngestionService
+from app.services.query_router import QueryRouteDecision, QueryRouterService
 from app.services.search import HybridSearchService
 from app.services.web_research import WebResearchService
 
@@ -14,6 +15,7 @@ class AnswerService:
 
     def __init__(self, db: AsyncSession):
         self.db = db
+        self.router = QueryRouterService()
         self.search_service = HybridSearchService(db)
         self.ingestion_service = IngestionService(db)
         self.web_research_service = WebResearchService()
@@ -25,9 +27,28 @@ class AnswerService:
         limit: int = 5,
         auto_learn: bool = True,
     ) -> dict[str, Any]:
-        local = await self.search_service.search(query=query, limit=limit)
+        decision = self.router.decide(query)
+        if decision.intent == "chat":
+            return {
+                "query": query,
+                "answer": "I can help with your notes. Ask a topic question and I will search your vault first.",
+                "used_web": False,
+                "confidence": 0.9,
+                "sources": [],
+                "learned_note_id": None,
+                "learned_file_path": None,
+            }
+
+        local = await self._retrieve_with_self_rag(
+            decision=decision,
+            limit=limit,
+            max_retries=2,
+        )
         local_confidence = float(local[0]["score"]) if local else 0.0
-        needs_web = local_confidence < 0.52 or len(local) < 2
+        needs_web = (
+            local_confidence < decision.min_score
+            or len(local) < decision.min_hits
+        ) and decision.allow_web_fallback
 
         sources: list[dict[str, Any]] = [
             {
@@ -75,6 +96,70 @@ class AnswerService:
             "learned_note_id": learned_note_id,
             "learned_file_path": learned_file_path,
         }
+
+    async def _retrieve_with_self_rag(
+        self,
+        *,
+        decision: QueryRouteDecision,
+        limit: int,
+        max_retries: int,
+    ) -> list[dict[str, Any]]:
+        merged: dict[int, dict[str, Any]] = {}
+        for subquery in decision.subqueries:
+            local_hits = await self._search_with_retry(
+                base_query=subquery,
+                limit=limit,
+                min_score=decision.min_score,
+                min_hits=decision.min_hits,
+                max_retries=max_retries,
+            )
+            for row in local_hits:
+                row_id = int(row["id"])
+                existing = merged.get(row_id)
+                if existing is None or float(row.get("score") or 0.0) > float(
+                    existing.get("score") or 0.0
+                ):
+                    merged[row_id] = row
+        ranked = sorted(merged.values(), key=lambda x: float(x.get("score") or 0.0), reverse=True)
+        return ranked[:limit]
+
+    async def _search_with_retry(
+        self,
+        *,
+        base_query: str,
+        limit: int,
+        min_score: float,
+        min_hits: int,
+        max_retries: int,
+    ) -> list[dict[str, Any]]:
+        best: list[dict[str, Any]] = []
+        for attempt in range(max_retries + 1):
+            query = self.router.rewrite_for_retry(base_query, attempt)
+            results = await self.search_service.search(query=query, limit=limit)
+            if self._is_retrieval_good_enough(
+                results=results,
+                min_score=min_score,
+                min_hits=min_hits,
+            ):
+                return results
+            if len(results) > len(best):
+                best = results
+            elif results and best:
+                if float(results[0].get("score") or 0.0) > float(best[0].get("score") or 0.0):
+                    best = results
+        return best
+
+    def _is_retrieval_good_enough(
+        self,
+        *,
+        results: list[dict[str, Any]],
+        min_score: float,
+        min_hits: int,
+    ) -> bool:
+        if not results:
+            return False
+        top_score = float(results[0].get("score") or 0.0)
+        return top_score >= min_score and len(results) >= min_hits
 
     def _compose_answer(
         self,
