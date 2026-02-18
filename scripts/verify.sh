@@ -31,6 +31,7 @@ run "$PYTHON_BIN" -m mypy app
 
 if [[ "$MODE" == "full" ]]; then
   run "$PYTHON_BIN" -m pytest --cov=app --cov-report=term-missing --cov-fail-under=80 tests
+  run "$ROOT_DIR/scripts/e2e-prototype-smoke.sh"
 fi
 
 if "$PYTHON_BIN" -m pip show bandit >/dev/null 2>&1; then

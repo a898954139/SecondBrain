@@ -39,12 +39,14 @@ This repository adopts and enforces the following rule packs as active policy:
 Before proposing completion for code changes, run:
 
 - `make verify-compat` before coding or debugging environment issues
+- `make verify-e2e` for UI/API integration changes
 - `make verify-fast` for quick feedback
 - `make verify` for final gate
 
 Current enforced checks are repository-level and include:
 
 - Environment compatibility precheck (`scripts/check-compat.sh`)
+- Prototype e2e smoke check (`scripts/e2e-prototype-smoke.sh`)
 - Python lint: `ruff check`
 - Python type checks: `mypy`
 - Python tests with coverage gate: `pytest --cov-fail-under=80`
@@ -123,6 +125,7 @@ Before commit:
 - `make verify-compat` must pass.
 - `make verify-fast` must pass.
 - `make verify` should pass for final task completion.
+- For UI/API UX deliverables, `make verify-e2e` must pass.
 - Review `git diff` for accidental files/secrets.
 
 ### Commit Behavior
@@ -158,3 +161,24 @@ Purpose:
 - Capture repeated corrections/workflows
 - Convert frequent patterns into explicit repo policy updates
 - Keep learning scoped to this repository
+
+## Incident Memory (Must Not Repeat)
+
+### 2026-02-18 Prototype Search Delivery Failure
+
+Observed failure:
+
+- Hybrid search UI showed `Unexpected token ... is not valid JSON`.
+
+Root causes:
+
+- Backend returned raw `Internal Server Error` when semantic table was missing.
+- Frontend assumed all error responses were JSON and called `response.json()` unguarded.
+- Delivery was made without a true UI e2e smoke check.
+
+Mandatory prevention controls:
+
+- Backend search paths must degrade gracefully to lexical-only when semantic data/table is unavailable.
+- Frontend fetch handlers must parse by `Content-Type` and handle non-JSON error bodies safely.
+- Every UI/API delivery must pass `make verify-e2e` before completion.
+- Final delivery message must state which e2e checks were run and results.
