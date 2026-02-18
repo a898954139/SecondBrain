@@ -10,7 +10,7 @@ from fastapi.testclient import TestClient
 from httpx import ASGITransport, AsyncClient
 from sqlalchemy import text
 
-from app.database import Base, async_session_maker, engine
+from app.database import async_session_maker, init_db, reset_db
 from app.main import app
 
 
@@ -25,17 +25,13 @@ def event_loop() -> Generator[asyncio.AbstractEventLoop, None, None]:
 @pytest.fixture
 async def db_session():
     """Create a fresh database session for each test."""
-    async with engine.begin() as conn:
-        # Enable foreign keys for SQLite
-        await conn.execute(text("PRAGMA foreign_keys=ON"))
-        await conn.run_sync(Base.metadata.create_all)
+    await init_db()
 
     async with async_session_maker() as session:
         await session.execute(text("PRAGMA foreign_keys=ON"))
         yield session
 
-    async with engine.begin() as conn:
-        await conn.run_sync(Base.metadata.drop_all)
+    await reset_db()
 
 
 @pytest.fixture

@@ -1,0 +1,100 @@
+"""Service-level tests for chunking, ingestion, embedding, and retrieval."""
+
+import json
+from pathlib import Path
+
+import pytest
+from sqlalchemy import func, select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.models import Note, NoteChunk, NoteChunkEmbedding
+from app.services.chunker import split_markdown_semantic
+from app.services.embedding import EmbeddingService, cosine_similarity
+from app.services.ingestion import IngestionService, _strip_html_to_text
+from app.services.search import HybridSearchService
+
+
+def test_chunker_empty_and_large_paragraph():
+    """Chunker should handle empty and oversized text safely."""
+    assert split_markdown_semantic("") == []
+    text = "A" * 2500
+    chunks = split_markdown_semantic(text, max_chars=500, overlap_chars=50)
+    assert len(chunks) > 1
+    assert chunks[0].token_count >= 1
+
+
+def test_embedding_fallback_and_cosine():
+    """Fallback embedding path should be deterministic and normalized."""
+    service = EmbeddingService(dimensions=64)
+    vec1 = service._embed_fallback("null safety guard clause")
+    vec2 = service._embed_fallback("null safety guard clause")
+    assert len(vec1) == 64
+    assert vec1 == vec2
+    assert cosine_similarity(vec1, vec2) == pytest.approx(1.0, rel=1e-5)
+
+
+def test_strip_html_to_text():
+    """HTML cleanup should remove basic tags."""
+    cleaned = _strip_html_to_text("<h1>Title</h1><p>Hello&nbsp;World</p>")
+    assert "Title" in cleaned
+    assert "Hello" in cleaned
+    assert "<h1>" not in cleaned
+
+
+@pytest.mark.asyncio
+async def test_ingestion_incremental_skip(db_session: AsyncSession, tmp_path: Path):
+    """Second ingestion with same content should skip re-index."""
+    path = tmp_path / "idempotent.md"
+    path.write_text("# Intro\n\nsame content forever", encoding="utf-8")
+
+    service = IngestionService(db_session)
+    note1 = await service.create_from_file(str(path))
+    await db_session.flush()
+    chunk_count_1 = await db_session.scalar(
+        select(func.count()).select_from(NoteChunk).where(NoteChunk.note_id == note1.id)
+    )
+    assert chunk_count_1 and chunk_count_1 > 0
+
+    note2 = await service.create_from_file(str(path))
+    await db_session.flush()
+    chunk_count_2 = await db_session.scalar(
+        select(func.count()).select_from(NoteChunk).where(NoteChunk.note_id == note2.id)
+    )
+    assert note1.id == note2.id
+    assert chunk_count_1 == chunk_count_2
+
+
+@pytest.mark.asyncio
+async def test_hybrid_search_service(db_session: AsyncSession):
+    """Hybrid search should return ranked note hits."""
+    note = Note(title="Runtime", file_path="inbox/runtime.md", processing_status="completed")
+    db_session.add(note)
+    await db_session.flush()
+
+    chunk = NoteChunk(
+        note_id=note.id,
+        chunk_index=0,
+        content="NullReferenceException requires null checks and guard clauses",
+        section="Errors",
+        token_count=8,
+    )
+    db_session.add(chunk)
+    await db_session.flush()
+
+    embedding = NoteChunkEmbedding(
+        chunk_id=chunk.id,
+        embedding_json=json.dumps([0.1] * 128),
+        dimensions=128,
+        model_name="fallback",
+    )
+    db_session.add(embedding)
+    await db_session.flush()
+
+    service = HybridSearchService(db_session)
+    results = await service.search("NullReferenceException guard", limit=5)
+    assert len(results) >= 1
+    assert results[0]["id"] == note.id
+    assert results[0]["score"] >= 0.0
+
+    empty = await service.search("query-with-no-hit-zzz", limit=5)
+    assert isinstance(empty, list)

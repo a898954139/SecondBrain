@@ -1,16 +1,18 @@
 """FastAPI application entry point."""
 
+from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from app.api import notes, search
 from app.config import settings
 from app.database import close_db, init_db
 
 
 @asynccontextmanager
-async def lifespan(app: FastAPI):
+async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     """Application lifespan events."""
     # Startup
     await init_db()
@@ -35,7 +37,7 @@ app.add_middleware(
 
 
 @app.get("/health")
-async def health_check() -> dict:
+async def health_check() -> dict[str, str]:
     """Health check endpoint."""
     return {
         "status": "healthy",
@@ -44,6 +46,5 @@ async def health_check() -> dict:
     }
 
 
-# Import and include routers (will be added later)
-# from app.api import notes, search, tags, config, ollama, system
-# app.include_router(notes.router, prefix="/api/v1")
+app.include_router(notes.router, prefix="/api/v1")
+app.include_router(search.router, prefix="/api/v1")
