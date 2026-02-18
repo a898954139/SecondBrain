@@ -1,0 +1,93 @@
+const urlForm = document.getElementById("url-form");
+const fileForm = document.getElementById("file-form");
+const searchForm = document.getElementById("search-form");
+
+const urlResult = document.getElementById("url-result");
+const fileResult = document.getElementById("file-result");
+const searchState = document.getElementById("search-state");
+const searchResults = document.getElementById("search-results");
+
+const setText = (el, text) => {
+  el.textContent = text;
+};
+
+const pretty = (obj) => JSON.stringify(obj, null, 2);
+
+const postJson = async (url, payload) => {
+  const response = await fetch(url, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  const data = await response.json();
+  if (!response.ok) {
+    throw new Error(data.detail || `Request failed: ${response.status}`);
+  }
+  return data;
+};
+
+urlForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const input = document.getElementById("url-input");
+  try {
+    setText(urlResult, "Ingesting URL...");
+    const data = await postJson("/api/v1/notes/from-url", { url: input.value.trim() });
+    setText(urlResult, pretty({ ok: true, note: data }));
+  } catch (error) {
+    setText(urlResult, `Error: ${error.message}`);
+  }
+});
+
+fileForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const input = document.getElementById("file-input");
+  try {
+    setText(fileResult, "Ingesting file...");
+    const data = await postJson("/api/v1/notes/from-file", {
+      file_path: input.value.trim(),
+    });
+    setText(fileResult, pretty({ ok: true, note: data }));
+  } catch (error) {
+    setText(fileResult, `Error: ${error.message}`);
+  }
+});
+
+searchForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const queryInput = document.getElementById("query-input");
+  const limitInput = document.getElementById("limit-input");
+  const query = queryInput.value.trim();
+  const limit = Number(limitInput.value || 10);
+  if (!query) return;
+
+  try {
+    setText(searchState, "Searching...");
+    searchResults.innerHTML = "";
+
+    const params = new URLSearchParams({ q: query, limit: String(limit) });
+    const response = await fetch(`/api/v1/search?${params.toString()}`);
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.detail || "Search failed");
+
+    setText(searchState, `${data.total} result(s)`);
+    if (data.items.length === 0) {
+      searchResults.innerHTML = "<p class='hint'>No matches found.</p>";
+      return;
+    }
+
+    const fragment = document.createDocumentFragment();
+    for (const item of data.items) {
+      const box = document.createElement("article");
+      box.className = "result-item";
+      box.innerHTML = `
+        <h3>${item.title}</h3>
+        <p class="meta">score: ${Number(item.score || 0).toFixed(3)} | path: ${item.file_path}</p>
+        <p class="snippet">${item.snippet || "No snippet available."}</p>
+      `;
+      fragment.appendChild(box);
+    }
+    searchResults.appendChild(fragment);
+  } catch (error) {
+    setText(searchState, `Error: ${error.message}`);
+  }
+});

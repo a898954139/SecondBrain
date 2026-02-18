@@ -2,9 +2,12 @@
 
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from pathlib import Path
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 
 from app.api import notes, search
 from app.config import settings
@@ -35,6 +38,10 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+UI_DIR = Path(__file__).resolve().parent / "ui"
+if UI_DIR.exists():
+    app.mount("/ui", StaticFiles(directory=str(UI_DIR)), name="ui")
+
 
 @app.get("/health")
 async def health_check() -> dict[str, str]:
@@ -44,6 +51,12 @@ async def health_check() -> dict[str, str]:
         "version": settings.app_version,
         "vault_path": str(settings.vault_path),
     }
+
+
+@app.get("/prototype")
+async def prototype_page() -> FileResponse:
+    """Serve the UX prototype page."""
+    return FileResponse(UI_DIR / "index.html")
 
 
 app.include_router(notes.router, prefix="/api/v1")

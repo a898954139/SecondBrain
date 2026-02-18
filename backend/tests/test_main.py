@@ -20,3 +20,10 @@ async def test_health_check_async(async_client):
     assert response.status_code == 200
     data = response.json()
     assert data["status"] == "healthy"
+
+
+def test_prototype_page(client: TestClient):
+    """Test prototype UI route."""
+    response = client.get("/prototype")
+    assert response.status_code == 200
+    assert "Second Brain UX Prototype" in response.text

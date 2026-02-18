@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Second Brain UX Prototype</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=IBM+Plex+Mono:wght@400;500&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/ui/prototype.css" />
+  </head>
+  <body>
+    <main class="app-shell">
+      <header class="hero">
+        <p class="kicker">Second Brain</p>
+        <h1>Memory Intake + Hybrid Search</h1>
+        <p class="subtitle">
+          Prototype to test your ingestion and retrieval user experience in one place.
+        </p>
+      </header>
+
+      <section class="grid">
+        <article class="card">
+          <h2>Ingest From URL</h2>
+          <form id="url-form">
+            <label for="url-input">URL</label>
+            <input id="url-input" type="url" placeholder="https://example.com/article" required />
+            <button type="submit">Ingest URL</button>
+          </form>
+          <pre id="url-result" class="result"></pre>
+        </article>
+
+        <article class="card">
+          <h2>Ingest From File</h2>
+          <form id="file-form">
+            <label for="file-input">Absolute File Path</label>
+            <input id="file-input" type="text" placeholder="/Users/.../note.md" required />
+            <button type="submit">Ingest File</button>
+          </form>
+          <pre id="file-result" class="result"></pre>
+        </article>
+
+        <article class="card card-wide">
+          <h2>Hybrid Search</h2>
+          <form id="search-form" class="search-form">
+            <label for="query-input">Query</label>
+            <input id="query-input" type="text" placeholder="NullReferenceException guard clause" required />
+            <label for="limit-input">Limit</label>
+            <input id="limit-input" type="number" min="1" max="50" value="10" />
+            <button type="submit">Search</button>
+          </form>
+          <div id="search-state" class="hint">No query yet.</div>
+          <div id="search-results" class="results-list"></div>
+        </article>
+      </section>
+    </main>
+
+    <script src="/ui/prototype.js" type="module"></script>
+  </body>
+</html>
