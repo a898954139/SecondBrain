@@ -38,11 +38,13 @@ This repository adopts and enforces the following rule packs as active policy:
 
 Before proposing completion for code changes, run:
 
+- `make verify-compat` before coding or debugging environment issues
 - `make verify-fast` for quick feedback
 - `make verify` for final gate
 
 Current enforced checks are repository-level and include:
 
+- Environment compatibility precheck (`scripts/check-compat.sh`)
 - Python lint: `ruff check`
 - Python type checks: `mypy`
 - Python tests with coverage gate: `pytest --cov-fail-under=80`
@@ -118,6 +120,7 @@ Use the project Git workflow for every implementation task.
 
 Before commit:
 
+- `make verify-compat` must pass.
 - `make verify-fast` must pass.
 - `make verify` should pass for final task completion.
 - Review `git diff` for accidental files/secrets.

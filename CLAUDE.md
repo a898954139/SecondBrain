@@ -6,6 +6,66 @@ Repository policy and enforcement rules are defined in `AGENTS.md`.
 Use this file for project architecture/context, not as the policy source of truth.
 Workflow routing details are in `docs/workflows/ecc-codex-workflow.md`.
 Git execution details are in `docs/workflows/git-workflow.md`.
+Compatibility precheck is enforced by `scripts/check-compat.sh`.
+
+## Current Implementation Context (2026-02-18)
+
+This repository currently includes an implemented LTM v1 baseline:
+
+- Multi-stage ingestion (file/url input -> normalize -> chunk -> embed -> index)
+- Chunked storage (`note_chunks`) and embedding storage (`note_chunk_embeddings`)
+- FTS5 lexical index (`note_chunks_fts`) with insert/update/delete sync triggers
+- Hybrid search (`/api/v1/search`) combining FTS and embedding similarity
+- Incremental indexing using `notes.content_hash` (skip unchanged reindex)
+
+Current limitations (planned for v2):
+
+- No cross-encoder reranker yet
+- sqlite-vec table creation is optional/fallback; primary semantic scoring currently uses stored JSON vectors
+- URL extraction currently uses basic HTML cleanup fallback, not full readability pipeline yet
+
+## Environment Compatibility Rules
+
+To avoid "Import could not be resolved" and runtime mismatch issues:
+
+1. Use interpreter: `backend/.venv/bin/python`
+2. Run compatibility check: `make verify-compat`
+3. Run quick/full checks: `make verify-fast`, `make verify`
+4. Repo includes `pyrightconfig.json` to point language server to `backend/.venv`
+
+If editor still reports unresolved import:
+
+1. Re-select Python interpreter to `backend/.venv/bin/python`
+2. Reload language server/editor window
+3. Re-run `make verify-compat`
+
+## Manual Verification (Before Delivery)
+
+Use this checklist manually on your machine:
+
+```bash
+cd /Users/anthony/Desktop/dev/SecondBrain
+make verify-compat
+make verify-fast
+make verify
+```
+
+Functional smoke tests:
+
+```bash
+cd /Users/anthony/Desktop/dev/SecondBrain/backend
+./.venv/bin/python -m uvicorn app.main:app --reload
+```
+
+Then in another terminal:
+
+```bash
+curl -s http://127.0.0.1:8000/health
+curl -s -X POST http://127.0.0.1:8000/api/v1/notes/from-file \
+  -H "Content-Type: application/json" \
+  -d '{"file_path":"<absolute-path-to-a-local-md-file>"}'
+curl -s "http://127.0.0.1:8000/api/v1/search?q=your+query"
+```
 
 ## Project Overview
 

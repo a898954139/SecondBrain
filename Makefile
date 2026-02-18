@@ -1,6 +1,6 @@
 # Docker Compose shortcuts
 
-.PHONY: up down build logs shell test clean verify-fast verify learn-correction learn-pattern learn-status learn-suggest
+.PHONY: up down build logs shell test clean verify-compat verify-fast verify learn-correction learn-pattern learn-status learn-suggest
 
 up:
 	docker compose up -d
@@ -49,6 +49,9 @@ verify-fast:
 
 verify:
 	./scripts/verify.sh full
+
+verify-compat:
+	./scripts/check-compat.sh
 
 learn-correction:
 	./scripts/continuous-learning-lite.sh correction "$(MSG)"

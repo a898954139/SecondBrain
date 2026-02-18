@@ -10,17 +10,19 @@ if [[ ! -d "$BACKEND_DIR" ]]; then
   exit 1
 fi
 
-if [[ -x "$BACKEND_DIR/.venv/bin/python" ]]; then
-  PYTHON_BIN="$BACKEND_DIR/.venv/bin/python"
-else
-  PYTHON_BIN="${PYTHON:-python3}"
-fi
-
 run() {
   echo ""
   echo "==> $*"
   "$@"
 }
+
+run "$ROOT_DIR/scripts/check-compat.sh"
+
+if [[ -x "$BACKEND_DIR/.venv/bin/python" ]]; then
+  PYTHON_BIN="$BACKEND_DIR/.venv/bin/python"
+else
+  PYTHON_BIN="${PYTHON:-python3}"
+fi
 
 cd "$BACKEND_DIR"
 
