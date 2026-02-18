@@ -6,6 +6,8 @@ const urlResult = document.getElementById("url-result");
 const fileResult = document.getElementById("file-result");
 const searchState = document.getElementById("search-state");
 const searchResults = document.getElementById("search-results");
+const queryInput = document.getElementById("query-input");
+const limitInput = document.getElementById("limit-input");
 
 const setText = (el, text) => {
   el.textContent = text;
@@ -54,8 +56,6 @@ fileForm.addEventListener("submit", async (event) => {
 
 searchForm.addEventListener("submit", async (event) => {
   event.preventDefault();
-  const queryInput = document.getElementById("query-input");
-  const limitInput = document.getElementById("limit-input");
   const query = queryInput.value.trim();
   const limit = Number(limitInput.value || 10);
   if (!query) return;
@@ -90,4 +90,11 @@ searchForm.addEventListener("submit", async (event) => {
   } catch (error) {
     setText(searchState, `Error: ${error.message}`);
   }
+});
+
+document.querySelectorAll(".chip").forEach((chip) => {
+  chip.addEventListener("click", () => {
+    queryInput.value = chip.dataset.query || "";
+    queryInput.focus();
+  });
 });

@@ -41,6 +41,16 @@ def test_strip_html_to_text():
     assert "<h1>" not in cleaned
 
 
+def test_prepare_fts_query_tokenization():
+    """FTS query should support mixed language tokens and ignore symbols."""
+    service = HybridSearchService(db=None)  # type: ignore[arg-type]
+    parsed = service._prepare_fts_query('unicode61 分詞器 100 #tokenizer "abc"')
+    assert '"unicode61"' in parsed
+    assert '"分詞器"' in parsed
+    assert '"100"' in parsed
+    assert "OR" in parsed
+
+
 @pytest.mark.asyncio
 async def test_ingestion_incremental_skip(db_session: AsyncSession, tmp_path: Path):
     """Second ingestion with same content should skip re-index."""

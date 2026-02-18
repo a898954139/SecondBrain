@@ -1,6 +1,7 @@
 """Hybrid retrieval service (FTS5 + embeddings)."""
 
 import json
+import re
 from math import isfinite
 from typing import Any
 
@@ -82,6 +83,8 @@ class HybridSearchService:
 
     async def _lexical_search(self, query: str, limit: int) -> list[dict[str, Any]]:
         safe_query = self._prepare_fts_query(query)
+        if not safe_query:
+            return []
         stmt = text(
             """
             SELECT
@@ -119,10 +122,15 @@ class HybridSearchService:
         return results
 
     def _prepare_fts_query(self, query: str) -> str:
-        escaped = query.replace('"', '""').strip()
-        if not escaped:
+        raw = query.strip()
+        if not raw:
             return ""
-        return f'"{escaped}"'
+        tokens = re.findall(r"[A-Za-z0-9_]+|[\u4e00-\u9fff]+", raw)
+        if not tokens:
+            return ""
+        escaped_tokens = [t.replace('"', '""') for t in tokens if t]
+        # FTS5 query as OR terms gives better recall than forced phrase mode.
+        return " OR ".join(f'"{token}"' for token in escaped_tokens)
 
     async def _semantic_search(
         self, query: str, limit: int
