@@ -35,3 +35,6 @@ class AskResponse(BaseModel):
     rewritten_query: str | None = None
     subqueries: list[str] = Field(default_factory=list)
     retry_count: int = 0
+    route_used_llm: bool = False
+    judge_used_llm_count: int = 0
+    synthesis_used_llm: bool = False

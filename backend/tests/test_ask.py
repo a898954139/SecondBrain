@@ -54,6 +54,9 @@ async def test_ask_web_fallback_and_learning(async_client, tmp_path: Path, monke
         assert any(source["source_type"] == "web" for source in body["sources"])
         assert body["intent"] == "vault_lookup"
         assert body["rewritten_query"]
+        assert "route_used_llm" in body
+        assert "judge_used_llm_count" in body
+        assert "synthesis_used_llm" in body
         output = settings.vault_path / body["learned_file_path"]
         assert output.exists()
     finally:

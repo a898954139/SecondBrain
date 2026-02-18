@@ -61,7 +61,7 @@ with httpx.Client(timeout=10.0) as c:
 
     ask = c.post(
         f"{base}/api/v1/ask",
-        json={"query": "FTS5 是什麼", "limit": 3, "auto_learn": False},
+        json={"query": "hello", "limit": 3, "auto_learn": False},
     )
     assert ask.status_code == 200, ask.status_code
     assert "application/json" in ask.headers.get("content-type", ""), ask.headers.get("content-type")

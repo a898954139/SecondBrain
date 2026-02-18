@@ -8,6 +8,7 @@ from typing import Any
 import httpx
 
 from app.config import settings
+from app.services.prompts import format_judge_prompt, format_route_prompt
 
 
 @dataclass(slots=True)
@@ -22,6 +23,16 @@ class QueryRouteDecision:
     allow_web_fallback: bool
 
 
+@dataclass(slots=True)
+class QueryRouteDiagnostics:
+    """Diagnostics for route and judge decisions."""
+
+    route_used_llm: bool
+    route_used_fallback: bool
+    judge_used_llm_count: int
+    judge_used_fallback_count: int
+
+
 class QueryRouterService:
     """Classify intent and prepare retrieval strategy."""
 
@@ -33,12 +44,26 @@ class QueryRouterService:
         self.router_model_name = router_model_name or settings.ollama_model_router
         self.judge_model_name = judge_model_name or settings.ollama_model_judge
 
-    async def decide(self, query: str) -> QueryRouteDecision:
+    async def decide(self, query: str) -> tuple[QueryRouteDecision, QueryRouteDiagnostics]:
         normalized = self._normalize_query(query)
+        if self._classify_intent(normalized) == "chat":
+            diagnostics = QueryRouteDiagnostics(
+                route_used_llm=False,
+                route_used_fallback=True,
+                judge_used_llm_count=0,
+                judge_used_fallback_count=0,
+            )
+            return self._decide_with_heuristics(normalized), diagnostics
         llm_decision = await self._decide_with_llm(normalized)
+        diagnostics = QueryRouteDiagnostics(
+            route_used_llm=llm_decision is not None,
+            route_used_fallback=llm_decision is None,
+            judge_used_llm_count=0,
+            judge_used_fallback_count=0,
+        )
         if llm_decision is not None:
-            return llm_decision
-        return self._decide_with_heuristics(normalized)
+            return llm_decision, diagnostics
+        return self._decide_with_heuristics(normalized), diagnostics
 
     async def judge_retrieval(
         self,
@@ -48,22 +73,22 @@ class QueryRouterService:
         results: list[dict[str, Any]],
         min_score: float,
         min_hits: int,
-    ) -> bool:
+    ) -> tuple[bool, bool]:
         if not results:
-            return False
+            return False, False
         # Fast-path pass avoids unnecessary LLM calls.
         top_score = float(results[0].get("score") or 0.0)
         heuristic_pass = top_score >= min_score and len(results) >= min_hits
         if heuristic_pass:
-            return True
+            return True, False
         llm_judgement = await self._judge_with_llm(
             user_query=user_query,
             attempt_query=attempt_query,
             results=results[:3],
         )
         if llm_judgement is None:
-            return heuristic_pass
-        return bool(llm_judgement.get("is_relevant", False))
+            return heuristic_pass, False
+        return bool(llm_judgement.get("is_relevant", False)), True
 
     def _decide_with_heuristics(self, normalized: str) -> QueryRouteDecision:
         intent = self._classify_intent(normalized)
@@ -85,7 +110,7 @@ class QueryRouterService:
         )
 
     async def _decide_with_llm(self, query: str) -> QueryRouteDecision | None:
-        prompt = self._build_route_prompt(query)
+        prompt = format_route_prompt(query)
         data = await self._call_ollama_json(prompt, model_name=self.router_model_name)
         if not data:
             return None
@@ -179,27 +204,6 @@ class QueryRouterService:
             return data
         return None
 
-    def _build_route_prompt(self, query: str) -> str:
-        return (
-            "You are a router for a personal knowledge assistant.\n"
-            "Return only valid JSON.\n"
-            "Schema:\n"
-            "{\n"
-            '  "intent": "chat|vault_lookup|web_research",\n'
-            '  "rewritten_query": "string",\n'
-            '  "subqueries": ["string"],\n'
-            '  "min_score": 0.0,\n'
-            '  "min_hits": 1,\n'
-            '  "allow_web_fallback": true\n'
-            "}\n"
-            "Rules:\n"
-            "- chat: greeting/small talk.\n"
-            "- vault_lookup: personal notes or technical recall.\n"
-            "- web_research: asks for latest/current/news/time-sensitive facts.\n"
-            "- subqueries: split only when comparison/multi-part query is explicit.\n"
-            f"Query: {query}"
-        )
-
     def _build_judge_prompt(
         self,
         *,
@@ -207,24 +211,10 @@ class QueryRouterService:
         attempt_query: str,
         results: list[dict[str, Any]],
     ) -> str:
-        compact: list[dict[str, str]] = []
-        for row in results:
-            compact.append(
-                {
-                    "title": str(row.get("title") or ""),
-                    "snippet": str(row.get("snippet") or "")[:260],
-                    "score": f"{float(row.get('score') or 0.0):.3f}",
-                }
-            )
-        payload = json.dumps(compact, ensure_ascii=False)
-        return (
-            "You are a retrieval quality judge.\n"
-            "Return only valid JSON with schema:\n"
-            '{"is_relevant": true, "reason": "short text"}\n'
-            "Mark is_relevant=true only if retrieved items are clearly useful to answer the user query.\n"
-            f"User query: {user_query}\n"
-            f"Attempt query: {attempt_query}\n"
-            f"Retrieved: {payload}"
+        return format_judge_prompt(
+            user_query=user_query,
+            attempt_query=attempt_query,
+            results=results,
         )
 
     def _clamp_float(self, value: Any, *, default: float, low: float, high: float) -> float:

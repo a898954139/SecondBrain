@@ -139,7 +139,7 @@ askForm.addEventListener("submit", async (event) => {
     }
     setText(
       askState,
-      `intent=${data.intent || "unknown"} | confidence=${Number(data.confidence || 0).toFixed(3)} | used_web=${Boolean(data.used_web)} | retries=${Number(data.retry_count || 0)}`
+      `intent=${data.intent || "unknown"} | confidence=${Number(data.confidence || 0).toFixed(3)} | used_web=${Boolean(data.used_web)} | retries=${Number(data.retry_count || 0)} | route_llm=${Boolean(data.route_used_llm)} | judge_llm=${Number(data.judge_used_llm_count || 0)} | synth_llm=${Boolean(data.synthesis_used_llm)}`
     );
     setText(askResult, pretty(data));
   } catch (error) {

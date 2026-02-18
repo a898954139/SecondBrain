@@ -5,7 +5,11 @@ from typing import Any
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.services.ingestion import IngestionService
-from app.services.query_router import QueryRouteDecision, QueryRouterService
+from app.services.query_router import (
+    QueryRouteDecision,
+    QueryRouteDiagnostics,
+    QueryRouterService,
+)
 from app.services.reasoning import ReasoningService
 from app.services.search import HybridSearchService
 from app.services.web_research import WebResearchService
@@ -29,7 +33,7 @@ class AnswerService:
         limit: int = 5,
         auto_learn: bool = True,
     ) -> dict[str, Any]:
-        decision = await self.router.decide(query)
+        decision, route_diag = await self.router.decide(query)
         if decision.intent == "chat":
             return {
                 "query": query,
@@ -43,10 +47,14 @@ class AnswerService:
                 "rewritten_query": decision.rewritten_query,
                 "subqueries": decision.subqueries,
                 "retry_count": 0,
+                "route_used_llm": route_diag.route_used_llm,
+                "judge_used_llm_count": route_diag.judge_used_llm_count,
+                "synthesis_used_llm": False,
             }
 
-        local, retry_count = await self._retrieve_with_self_rag(
+        local, retry_count, route_diag = await self._retrieve_with_self_rag(
             decision=decision,
+            route_diag=route_diag,
             limit=limit,
             max_retries=2,
         )
@@ -93,6 +101,7 @@ class AnswerService:
             ],
         )
         answer = synthesized or self._compose_answer(query=query, local=local, web=web_sources)
+        synthesis_used_llm = synthesized is not None
         learned_note_id: int | None = None
         learned_file_path: str | None = None
         if web_sources and auto_learn:
@@ -117,24 +126,29 @@ class AnswerService:
             "rewritten_query": decision.rewritten_query,
             "subqueries": decision.subqueries,
             "retry_count": retry_count,
+            "route_used_llm": route_diag.route_used_llm,
+            "judge_used_llm_count": route_diag.judge_used_llm_count,
+            "synthesis_used_llm": synthesis_used_llm,
         }
 
     async def _retrieve_with_self_rag(
         self,
         *,
         decision: QueryRouteDecision,
+        route_diag: QueryRouteDiagnostics,
         limit: int,
         max_retries: int,
-    ) -> tuple[list[dict[str, Any]], int]:
+    ) -> tuple[list[dict[str, Any]], int, QueryRouteDiagnostics]:
         merged: dict[int, dict[str, Any]] = {}
         total_retry_count = 0
         for subquery in decision.subqueries:
-            local_hits, retries_used = await self._search_with_retry(
+            local_hits, retries_used, route_diag = await self._search_with_retry(
                 base_query=subquery,
                 limit=limit,
                 min_score=decision.min_score,
                 min_hits=decision.min_hits,
                 max_retries=max_retries,
+                route_diag=route_diag,
             )
             total_retry_count += retries_used
             for row in local_hits:
@@ -145,7 +159,7 @@ class AnswerService:
                 ):
                     merged[row_id] = row
         ranked = sorted(merged.values(), key=lambda x: float(x.get("score") or 0.0), reverse=True)
-        return ranked[:limit], total_retry_count
+        return ranked[:limit], total_retry_count, route_diag
 
     async def _search_with_retry(
         self,
@@ -155,21 +169,26 @@ class AnswerService:
         min_score: float,
         min_hits: int,
         max_retries: int,
-    ) -> tuple[list[dict[str, Any]], int]:
+        route_diag: QueryRouteDiagnostics,
+    ) -> tuple[list[dict[str, Any]], int, QueryRouteDiagnostics]:
         best: list[dict[str, Any]] = []
         retries_used = 0
         for attempt in range(max_retries + 1):
             query = self.router.rewrite_for_retry(base_query, attempt)
             results = await self.search_service.search(query=query, limit=limit)
-            is_good = await self.router.judge_retrieval(
+            is_good, judge_used_llm = await self.router.judge_retrieval(
                 user_query=base_query,
                 attempt_query=query,
                 results=results,
                 min_score=min_score,
                 min_hits=min_hits,
             )
+            if judge_used_llm:
+                route_diag.judge_used_llm_count += 1
+            else:
+                route_diag.judge_used_fallback_count += 1
             if is_good:
-                return results, retries_used
+                return results, retries_used, route_diag
             if len(results) > len(best):
                 best = results
             elif results and best:
@@ -177,7 +196,7 @@ class AnswerService:
                     best = results
             if attempt < max_retries:
                 retries_used += 1
-        return best, retries_used
+        return best, retries_used, route_diag
 
     def _compose_answer(
         self,

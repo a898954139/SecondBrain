@@ -59,6 +59,14 @@ This is not tool chaining only; it is a continuous learn-and-recall loop.
 - Prompt enforces citation markers (`[S1]`, `[S2]`) and no-fabrication behavior.
 - If Ollama/model is unavailable, service falls back to deterministic template answer composition.
 
+### 2.7 Ask Observability Fields
+
+- `/ask` response now exposes execution telemetry:
+  - `route_used_llm`
+  - `judge_used_llm_count`
+  - `synthesis_used_llm`
+- Goal: make agent behavior auditable in UI and logs.
+
 ### 2.3 Autonomous Learning Writeback
 
 - When web fallback is used and `auto_learn=true`:
