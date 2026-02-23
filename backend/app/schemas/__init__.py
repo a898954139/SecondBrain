@@ -12,6 +12,16 @@ from app.schemas.note import (
     NoteUpdate,
 )
 from app.schemas.tag import TagCreate, TagResponse
+from app.schemas.vault import (
+    VaultFileItem,
+    VaultFileListResponse,
+    VaultFileReadResponse,
+    VaultFileWriteRequest,
+    VaultFileWriteResponse,
+    VaultReindexItem,
+    VaultReindexRequest,
+    VaultReindexResponse,
+)
 
 __all__ = [
     "NoteCreate",
@@ -29,4 +39,12 @@ __all__ = [
     "AskRequest",
     "AskResponse",
     "AskSource",
+    "VaultFileItem",
+    "VaultFileListResponse",
+    "VaultFileReadResponse",
+    "VaultFileWriteRequest",
+    "VaultFileWriteResponse",
+    "VaultReindexItem",
+    "VaultReindexRequest",
+    "VaultReindexResponse",
 ]

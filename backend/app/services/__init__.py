@@ -5,6 +5,7 @@ from app.services.ingestion import IngestionService
 from app.services.query_router import QueryRouterService
 from app.services.reasoning import ReasoningService
 from app.services.search import HybridSearchService
+from app.services.vault import VaultService
 
 __all__ = [
     "IngestionService",
@@ -12,4 +13,5 @@ __all__ = [
     "AnswerService",
     "QueryRouterService",
     "ReasoningService",
+    "VaultService",
 ]

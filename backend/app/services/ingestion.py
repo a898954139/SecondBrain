@@ -111,6 +111,26 @@ class IngestionService:
             source_file=str(source_file),
         )
 
+    async def create_from_vault_file(self, relative_path: str) -> Note:
+        vault_root = settings.get_vault_path().resolve()
+        relative = relative_path.strip().lstrip("/")
+        if not relative:
+            raise ValueError("Vault relative path must not be empty")
+        source_file = (vault_root / relative).resolve()
+        if not str(source_file).startswith(str(vault_root)):
+            raise ValueError("Vault path escapes configured root")
+        if not source_file.exists() or not source_file.is_file():
+            raise FileNotFoundError(relative_path)
+        content = source_file.read_text(encoding="utf-8", errors="ignore")
+        title = source_file.stem or source_file.name
+        return await self._upsert_and_index(
+            title=title,
+            content=content,
+            file_path=source_file.relative_to(vault_root).as_posix(),
+            source_type="vault",
+            source_file=str(source_file),
+        )
+
     async def create_from_url(self, url: str) -> Note:
         async with httpx.AsyncClient(timeout=20.0, follow_redirects=True) as client:
             response = await client.get(url, headers={"Accept": "text/markdown,text/html"})

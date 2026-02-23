@@ -1,7 +1,7 @@
 # Second Brain Autonomous Learning Spec (v2)
 
 **Date**: 2026-02-18  
-**Status**: Active - Partially Implemented
+**Status**: Active - v1 Implemented (Ask + Learn + Vault API)
 
 ## 1. Product Goal
 
@@ -80,6 +80,16 @@ This is not tool chaining only; it is a continuous learn-and-recall loop.
 - Add deterministic golden-query tests to prevent router/fallback behavior drift.
 - Covers chat, vault lookup, and web-research fallback expectations.
 
+### 2.10 Vault API (v1)
+
+- Add vault visibility/control endpoints:
+  - `GET /api/v1/vault/files` list markdown files in configured vault
+  - `GET /api/v1/vault/file?path=...` read single vault file content + metadata
+  - `POST /api/v1/vault/file` write/update markdown file
+  - `POST /api/v1/vault/reindex` reindex selected vault file paths into retrieval DB
+- Add `VaultService` with path traversal protection and safe relative-path resolution.
+- Reindex path uses `IngestionService.create_from_vault_file(...)` so DB index can be synced from existing vault notes.
+
 ### 2.3 Autonomous Learning Writeback
 
 - When web fallback is used and `auto_learn=true`:
@@ -104,6 +114,7 @@ This is not tool chaining only; it is a continuous learn-and-recall loop.
 - `WebResearchService`: web snippet lookup provider.
 - `AnswerService`: orchestrates ask flow and confidence routing.
 - `IngestionService`: persists and indexes normal notes + learned notes.
+- `VaultService`: file-level vault read/write/list and secure path handling.
 
 ### 3.2 Data Flow
 

@@ -238,6 +238,18 @@ Mandatory prevention controls:
 - Web discovery must include multi-path fallback (Instant API -> HTML results parse -> known authoritative URL fallback for key topics).
 - Use `Skills/web-crawling` workflow to fetch markdown and feed learned source content back into ingestion.
 
+### 2026-02-23 Local Test Runtime Drift (System Python vs Project Venv)
+
+Observed gaps:
+
+- Direct `pytest` from shell can use system Python and fail imports (for example `sqlalchemy`) even when project dependencies are installed in `backend/.venv`.
+- This causes false negatives during implementation and wastes debugging time.
+
+Mandatory prevention controls:
+
+- Run validation through project gates (`make verify-compat`, `make verify-fast`, `make verify`, `make verify-e2e`) instead of raw global commands.
+- When running one-off Python checks manually, prefer explicit project interpreter paths (for example `backend/.venv/bin/python -m pytest`).
+
 ## Skills
 A skill is a set of local instructions to follow that is stored in a `SKILL.md` file.
 

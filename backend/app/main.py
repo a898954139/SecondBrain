@@ -9,7 +9,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
-from app.api import ask, notes, search
+from app.api import ask, notes, search, vault
 from app.config import settings
 from app.database import close_db, init_db
 
@@ -62,3 +62,4 @@ async def prototype_page() -> FileResponse:
 app.include_router(notes.router, prefix="/api/v1")
 app.include_router(search.router, prefix="/api/v1")
 app.include_router(ask.router, prefix="/api/v1")
+app.include_router(vault.router, prefix="/api/v1")
