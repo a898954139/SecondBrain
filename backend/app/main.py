@@ -55,8 +55,20 @@ async def health_check() -> dict[str, str]:
 
 @app.get("/prototype")
 async def prototype_page() -> FileResponse:
-    """Serve the UX prototype page."""
-    return FileResponse(UI_DIR / "index.html")
+    """Serve the home prototype page."""
+    return FileResponse(UI_DIR / "home.html")
+
+
+@app.get("/prototype/import")
+async def prototype_import_page() -> FileResponse:
+    """Serve the import prototype page."""
+    return FileResponse(UI_DIR / "import.html")
+
+
+@app.get("/prototype/vault")
+async def prototype_vault_page() -> FileResponse:
+    """Serve the vault graph visualization page."""
+    return FileResponse(UI_DIR / "vault.html")
 
 
 app.include_router(notes.router, prefix="/api/v1")

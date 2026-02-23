@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Second Brain | 首頁</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="/ui/home.css" />
+  </head>
+  <body>
+    <main class="shell">
+      <header class="topbar">
+        <h1>Second Brain</h1>
+        <nav>
+          <a class="active" href="/prototype">首頁</a>
+          <a href="/prototype/import">Import</a>
+          <a href="/prototype/vault">Vault</a>
+        </nav>
+      </header>
+
+      <section class="layout">
+        <article class="card ask-lane">
+          <h2>詢問與學習</h2>
+          <p class="sub">Ask + Learn：先用本地知識回答，必要時補 web research。</p>
+          <form id="ask-form" class="form-grid">
+            <label for="ask-input">問題</label>
+            <input id="ask-input" type="text" required placeholder="例如：FTS5 是什麼？" />
+            <label for="ask-limit-input">Limit</label>
+            <input id="ask-limit-input" type="number" min="1" max="20" value="5" />
+            <button type="submit">送出詢問</button>
+          </form>
+          <p id="ask-state" class="hint">尚未提問</p>
+          <pre id="ask-result" class="result"></pre>
+        </article>
+
+        <article class="card graph-lane">
+          <h2>知識圖譜</h2>
+          <form id="graph-form" class="graph-controls">
+            <label for="graph-limit-input">Node Limit</label>
+            <input id="graph-limit-input" type="number" min="1" max="200" value="40" />
+            <label for="graph-neighbors-input">Neighbors</label>
+            <input id="graph-neighbors-input" type="number" min="1" max="10" value="3" />
+            <label for="graph-min-score-input">Min Score</label>
+            <input id="graph-min-score-input" type="number" min="0" max="1" step="0.05" value="0.35" />
+            <button type="submit">更新圖譜</button>
+          </form>
+          <p id="graph-state" class="hint">按下更新載入圖譜</p>
+          <div id="graph-canvas" class="graph-canvas"></div>
+          <pre id="graph-detail" class="result">點擊節點看詳細資訊</pre>
+        </article>
+      </section>
+    </main>
+
+    <script src="/ui/home.js" type="module"></script>
+  </body>
+</html>

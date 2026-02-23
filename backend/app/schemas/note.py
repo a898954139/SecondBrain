@@ -41,6 +41,52 @@ class NoteCreateFromFile(BaseModel):
     model: str | None = Field(None, description="AI model to use")
 
 
+class NoteBatchCreateFromUrl(BaseModel):
+    """Schema for batch creating notes from URLs."""
+
+    urls: list[str] = Field(..., min_length=1, max_length=200, description="URLs to ingest")
+
+
+class NoteBatchCreateFromFile(BaseModel):
+    """Schema for batch creating notes from files/folders."""
+
+    file_paths: list[str] = Field(
+        default_factory=list, max_length=500, description="Absolute file paths"
+    )
+    folder_paths: list[str] = Field(
+        default_factory=list, max_length=100, description="Absolute folder paths"
+    )
+    recursive: bool = Field(
+        True, description="Whether to scan folders recursively for files"
+    )
+    include_extensions: list[str] = Field(
+        default_factory=lambda: [".md", ".markdown", ".txt"],
+        max_length=30,
+        description="Allowed file extensions (empty means allow all)",
+    )
+
+
+class NoteBatchItemResult(BaseModel):
+    """Per-item status for batch ingestion."""
+
+    input_value: str
+    status: str = Field(..., description="ingested | failed | skipped")
+    note_id: int | None = None
+    file_path: str | None = None
+    title: str | None = None
+    error: str | None = None
+
+
+class NoteBatchResponse(BaseModel):
+    """Batch ingestion response."""
+
+    total: int
+    processed: int
+    succeeded: int
+    failed: int
+    items: list[NoteBatchItemResult] = Field(default_factory=list)
+
+
 class NoteUpdate(BaseModel):
     """Schema for updating a note."""
 

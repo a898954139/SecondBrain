@@ -111,6 +111,20 @@ class IngestionService:
             source_file=str(source_file),
         )
 
+    async def create_from_uploaded_text(self, filename: str, content: str) -> Note:
+        """Ingest text content received from browser upload."""
+        clean_name = filename.strip() or "uploaded"
+        stem = Path(clean_name).stem or clean_name
+        safe_name = _safe_note_filename(stem)
+        vault_path = f"inbox/upload_{safe_name}.md"
+        return await self._upsert_and_index(
+            title=stem[:500],
+            content=content,
+            file_path=vault_path,
+            source_type="file",
+            source_file=f"upload:{clean_name}",
+        )
+
     async def create_from_vault_file(self, relative_path: str) -> Note:
         vault_root = settings.get_vault_path().resolve()
         relative = relative_path.strip().lstrip("/")
@@ -130,6 +144,59 @@ class IngestionService:
             source_type="vault",
             source_file=str(source_file),
         )
+
+    def collect_files_from_paths(
+        self,
+        *,
+        file_paths: list[str],
+        folder_paths: list[str],
+        recursive: bool,
+        include_extensions: list[str] | None,
+    ) -> list[str]:
+        """Expand explicit file paths and folder scans into a deduplicated file list."""
+        normalized_exts: set[str] = set()
+        for ext in include_extensions or []:
+            cleaned = ext.strip().lower()
+            if not cleaned:
+                continue
+            if not cleaned.startswith("."):
+                cleaned = f".{cleaned}"
+            normalized_exts.add(cleaned)
+
+        gathered: list[str] = []
+        seen: set[str] = set()
+
+        def _accept(path: Path) -> bool:
+            if not path.is_file():
+                return False
+            if not normalized_exts:
+                return True
+            return path.suffix.lower() in normalized_exts
+
+        def _add(path: Path) -> None:
+            resolved = str(path.resolve())
+            if resolved in seen:
+                return
+            seen.add(resolved)
+            gathered.append(resolved)
+
+        for file_path in file_paths:
+            candidate = Path(file_path.strip())
+            if not candidate.exists() or not candidate.is_file():
+                raise FileNotFoundError(file_path)
+            if _accept(candidate):
+                _add(candidate)
+
+        for folder_path in folder_paths:
+            folder = Path(folder_path.strip())
+            if not folder.exists() or not folder.is_dir():
+                raise FileNotFoundError(folder_path)
+            iterator = folder.rglob("*") if recursive else folder.glob("*")
+            for candidate in iterator:
+                if _accept(candidate):
+                    _add(candidate)
+
+        return gathered
 
     async def create_from_url(self, url: str) -> Note:
         async with httpx.AsyncClient(timeout=20.0, follow_redirects=True) as client:

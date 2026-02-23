@@ -1,0 +1,70 @@
+:root {
+  --bg: #0a0f1a;
+  --surface: #111a2b;
+  --surface-2: #0f1522;
+  --text: #e8edf8;
+  --muted: #96a3bd;
+  --border: #22324f;
+  --accent: #36b4ff;
+  --accent-2: #1d90d3;
+}
+
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  min-height: 100vh;
+  font-family: "Noto Sans TC", sans-serif;
+  color: var(--text);
+  background: radial-gradient(circle at 12% 8%, #15315f 0%, transparent 32%), radial-gradient(circle at 88% 94%, #3a2a58 0%, transparent 38%), var(--bg);
+}
+.shell { width: min(1180px, 94vw); margin: 1.6rem auto 2.4rem; }
+.topbar {
+  display: flex; justify-content: space-between; align-items: center;
+  margin-bottom: 1rem;
+}
+.topbar h1 { margin: 0; font-size: 1.4rem; }
+nav { display: flex; gap: .5rem; }
+nav a {
+  color: var(--text); text-decoration: none; border: 1px solid var(--border);
+  background: rgba(255,255,255,.03); padding: .42rem .72rem; border-radius: 999px;
+}
+nav a.active { background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: #fff; border-color: transparent; }
+.layout { display: grid; grid-template-columns: minmax(340px, 1fr) minmax(440px, 1.35fr); gap: 1rem; }
+.card {
+  border: 1px solid var(--border);
+  background: linear-gradient(180deg, var(--surface), var(--surface-2));
+  border-radius: 16px; padding: 1rem;
+}
+h2 { margin: 0 0 .55rem; }
+.sub, .hint { color: var(--muted); }
+.form-grid, .graph-controls { display: grid; gap: .46rem; }
+input {
+  border: 1px solid var(--border); background: #0b1321; color: var(--text);
+  border-radius: 10px; padding: .55rem .68rem; font-family: inherit;
+}
+button {
+  border: 0; border-radius: 999px; padding: .55rem .95rem; color: #fff; cursor: pointer;
+  background: linear-gradient(135deg, var(--accent), var(--accent-2));
+  width: fit-content; font-weight: 700;
+}
+.result {
+  margin-top: .7rem; border: 1px solid var(--border); border-radius: 10px;
+  background: #0b1321; color: #bcd8ff; min-height: 84px; max-height: 220px;
+  overflow: auto; padding: .55rem; font-family: "IBM Plex Mono", monospace; font-size: .78rem;
+}
+.graph-canvas {
+  margin-top: .6rem; min-height: 460px; border: 1px solid var(--border);
+  border-radius: 12px; background: #0a111d; overflow: auto;
+}
+.graph-svg { width: 100%; min-width: 640px; height: 460px; display: block; }
+.graph-node { cursor: pointer; }
+.graph-node circle { stroke: rgba(255,255,255,.45); stroke-width: 1.4; }
+.graph-node text {
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 12px;
+  fill: #d9e7ff;
+  pointer-events: none;
+}
+@media (max-width: 930px) {
+  .layout { grid-template-columns: 1fr; }
+}

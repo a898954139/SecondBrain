@@ -22,6 +22,7 @@ class GraphService:
         limit: int = 40,
         neighbors: int = 3,
         min_score: float = 0.35,
+        semantic_seed_limit: int = 120,
     ) -> dict[str, Any]:
         notes = await self._load_notes(limit=limit)
         if not notes:
@@ -40,7 +41,10 @@ class GraphService:
                 relation=f"link:{link.link_type}",
             )
 
-        for note in notes:
+        semantic_seed_limit = max(1, semantic_seed_limit)
+        semantic_notes = notes[: min(len(notes), semantic_seed_limit)]
+
+        for note in semantic_notes:
             ranked = await self.search.search(query=note.title, limit=max(neighbors + 2, 3))
             added = 0
             for item in ranked:

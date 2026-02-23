@@ -12,9 +12,10 @@ router = APIRouter(tags=["graph"])
 
 @router.get("/graph", response_model=GraphResponse)
 async def get_graph(
-    limit: int = Query(default=40, ge=1, le=200),
-    neighbors: int = Query(default=3, ge=1, le=10),
+    limit: int = Query(default=40, ge=1, le=1500),
+    neighbors: int = Query(default=3, ge=1, le=20),
     min_score: float = Query(default=0.35, ge=0.0, le=1.0),
+    semantic_seed_limit: int = Query(default=120, ge=1, le=300),
     db: AsyncSession = Depends(get_db),
 ) -> GraphResponse:
     service = GraphService(db)
@@ -22,6 +23,7 @@ async def get_graph(
         limit=limit,
         neighbors=neighbors,
         min_score=min_score,
+        semantic_seed_limit=semantic_seed_limit,
     )
     return GraphResponse(
         total_nodes=payload["total_nodes"],
