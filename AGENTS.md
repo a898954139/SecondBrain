@@ -275,6 +275,19 @@ Mandatory prevention controls:
 - Maintain secure relative path resolution in vault operations (reject path traversal outside configured vault root).
 - Preserve `POST /api/v1/vault/reindex` path-based indexing so vault content can be synchronized into retrieval on demand.
 
+### 2026-02-23 Uvicorn Startup Path Drift (`ModuleNotFoundError: app`)
+
+Observed gaps:
+
+- Launching `uvicorn app.main:app` from repository root fails because `app` package lives under `backend/`.
+- This creates avoidable startup failures during prototype/demo runs.
+
+Mandatory prevention controls:
+
+- Default startup command must run from `backend/`:
+  - `cd backend && ./.venv/bin/python -m uvicorn app.main:app --reload`
+- If launching from repository root, `--app-dir backend` is required.
+
 ## Skills
 A skill is a set of local instructions to follow that is stored in a `SKILL.md` file.
 
