@@ -38,3 +38,4 @@ class AskResponse(BaseModel):
     route_used_llm: bool = False
     judge_used_llm_count: int = 0
     synthesis_used_llm: bool = False
+    decision_reason: str | None = None

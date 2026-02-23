@@ -65,7 +65,20 @@ This is not tool chaining only; it is a continuous learn-and-recall loop.
   - `route_used_llm`
   - `judge_used_llm_count`
   - `synthesis_used_llm`
+  - `decision_reason`
 - Goal: make agent behavior auditable in UI and logs.
+
+### 2.8 Crawl Content Focusing
+
+- Web markdown is filtered by query relevance before:
+  - source snippet extraction
+  - learning-note persistence
+- Goal: reduce noisy page sections and improve answer grounding.
+
+### 2.9 Golden Query Regression Set
+
+- Add deterministic golden-query tests to prevent router/fallback behavior drift.
+- Covers chat, vault lookup, and web-research fallback expectations.
 
 ### 2.3 Autonomous Learning Writeback
 

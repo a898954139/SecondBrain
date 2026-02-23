@@ -55,6 +55,9 @@ class Settings(BaseSettings):
     watch_folder: Path | None = None
     watch_enabled: bool = True
 
+    # Web research
+    web_research_max_markdown_chars: int = 6000
+
     # Logging
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR"] = "INFO"
 

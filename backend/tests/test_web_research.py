@@ -146,3 +146,23 @@ async def test_crawl_markdown_dict_path(monkeypatch):
     service = WebResearchService()
     markdown = await service._crawl_markdown(FakeCrawler(), "https://example.com")
     assert markdown == "raw markdown body"
+
+
+def test_filter_markdown_for_query_selects_relevant_blocks():
+    service = WebResearchService()
+    markdown = (
+        "# Intro\n\n"
+        "This paragraph is generic and unrelated.\n\n"
+        "To use FTS5 you can create a virtual table with CREATE VIRTUAL TABLE ... USING fts5.\n\n"
+        "Another unrelated block."
+    )
+    filtered = service._filter_markdown_for_query(markdown=markdown, query="how to use fts5")
+    assert "CREATE VIRTUAL TABLE" in filtered
+    assert "unrelated block" not in filtered
+
+
+def test_filter_markdown_for_query_fallback_to_original_when_no_match():
+    service = WebResearchService()
+    markdown = "Alpha block.\n\nBeta block."
+    filtered = service._filter_markdown_for_query(markdown=markdown, query="gamma delta")
+    assert filtered == markdown

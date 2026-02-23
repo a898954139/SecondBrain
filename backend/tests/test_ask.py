@@ -62,6 +62,7 @@ async def test_ask_web_fallback_and_learning(async_client, tmp_path: Path, monke
         assert "route_used_llm" in body
         assert "judge_used_llm_count" in body
         assert "synthesis_used_llm" in body
+        assert "decision_reason" in body
         output = settings.vault_path / body["learned_file_path"]
         assert output.exists()
     finally:
@@ -143,6 +144,7 @@ async def test_ask_chat_intent_short_circuit(async_client, monkeypatch):
     body = resp.json()
     assert body["intent"] == "chat"
     assert body["sources"] == []
+    assert "decision_reason" in body
 
 
 @pytest.mark.asyncio

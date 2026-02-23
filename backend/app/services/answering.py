@@ -50,6 +50,7 @@ class AnswerService:
                 "route_used_llm": route_diag.route_used_llm,
                 "judge_used_llm_count": route_diag.judge_used_llm_count,
                 "synthesis_used_llm": False,
+                "decision_reason": "Intent classified as chat; retrieval pipeline skipped.",
             }
 
         local, retry_count, route_diag = await self._retrieve_with_self_rag(
@@ -69,6 +70,15 @@ class AnswerService:
                 or len(local) < decision.min_hits
             )
             and decision.allow_web_fallback
+        )
+        decision_reason = self._build_decision_reason(
+            decision_intent=decision.intent,
+            local_confidence=local_confidence,
+            local_hits=len(local),
+            min_score=decision.min_score,
+            min_hits=decision.min_hits,
+            needs_web=needs_web,
+            force_web_research=force_web_research,
         )
 
         sources: list[dict[str, Any]] = [
@@ -136,6 +146,7 @@ class AnswerService:
             "route_used_llm": route_diag.route_used_llm,
             "judge_used_llm_count": route_diag.judge_used_llm_count,
             "synthesis_used_llm": synthesis_used_llm,
+            "decision_reason": decision_reason,
         }
 
     async def _retrieve_with_self_rag(
@@ -233,3 +244,22 @@ class AnswerService:
         if not local and not web:
             lines.append("No reliable sources found yet.")
         return "\n".join(lines).strip()
+
+    def _build_decision_reason(
+        self,
+        *,
+        decision_intent: str,
+        local_confidence: float,
+        local_hits: int,
+        min_score: float,
+        min_hits: int,
+        needs_web: bool,
+        force_web_research: bool,
+    ) -> str:
+        status = "web_fallback" if needs_web else "local_only"
+        force_note = "forced_web_research_intent" if force_web_research else "normal_policy"
+        return (
+            f"intent={decision_intent}; policy={force_note}; outcome={status}; "
+            f"local_confidence={local_confidence:.3f} (threshold={min_score:.3f}); "
+            f"local_hits={local_hits} (min_hits={min_hits})."
+        )
