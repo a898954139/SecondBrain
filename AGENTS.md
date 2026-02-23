@@ -43,6 +43,18 @@ Before proposing completion for code changes, run:
 - `make verify-fast` for quick feedback
 - `make verify` for final gate
 
+### Compatibility Review Gate (Required)
+
+Before running `make verify-compat`, do a quick review pass first:
+
+- confirm current task scope and touched files (`git status`, `git diff --name-only`)
+- confirm expected runtime/interpreter (project `.venv`)
+- confirm no unrelated local drift will skew compatibility debugging
+
+Rule:
+
+- **Review first, check second**. Do not start compatibility debugging without this pre-review.
+
 Current enforced checks are repository-level and include:
 
 - Environment compatibility precheck (`scripts/check-compat.sh`)
