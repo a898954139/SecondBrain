@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Second Brain | Vault</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="/ui/vault.css" />
+  </head>
+  <body>
+    <main class="shell">
+      <header class="topbar">
+        <h1>Second Brain</h1>
+        <nav>
+          <a href="/prototype">首頁</a>
+          <a href="/prototype/import">Import</a>
+          <a class="active" href="/prototype/vault">Vault</a>
+        </nav>
+      </header>
+
+      <section class="controls card">
+        <div class="field">
+          <label for="limit-input">Nodes</label>
+          <input id="limit-input" type="number" min="50" max="1500" value="600" />
+        </div>
+        <div class="field">
+          <label for="neighbors-input">Neighbors</label>
+          <input id="neighbors-input" type="number" min="1" max="20" value="2" />
+        </div>
+        <div class="field">
+          <label for="score-input">Min score</label>
+          <input id="score-input" type="number" min="0" max="1" step="0.05" value="0.25" />
+        </div>
+        <div class="field">
+          <label for="seed-input">Semantic seeds</label>
+          <input id="seed-input" type="number" min="1" max="300" value="80" />
+        </div>
+        <button id="refresh-btn" type="button">載入 Vault 圖譜</button>
+        <p id="state" class="hint">尚未載入</p>
+      </section>
+
+      <section class="graph-wrap card">
+        <canvas id="vault-canvas" width="1400" height="900"></canvas>
+      </section>
+
+      <pre id="detail" class="card result">點擊節點查看資訊</pre>
+    </main>
+
+    <script src="/ui/vault.js" type="module"></script>
+  </body>
+</html>

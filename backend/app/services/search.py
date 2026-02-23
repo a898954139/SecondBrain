@@ -128,6 +128,34 @@ class HybridSearchService:
         tokens = re.findall(r"[A-Za-z0-9_]+|[\u4e00-\u9fff]+", raw)
         if not tokens:
             return ""
+        stop_words = {
+            "a",
+            "an",
+            "the",
+            "is",
+            "are",
+            "what",
+            "which",
+            "how",
+            "why",
+            "when",
+            "where",
+            "to",
+            "of",
+            "for",
+            "in",
+            "on",
+            "and",
+            "or",
+        }
+        filtered_tokens = []
+        for token in tokens:
+            lowered = token.lower()
+            if lowered in stop_words and token.isascii():
+                continue
+            filtered_tokens.append(token)
+        if filtered_tokens:
+            tokens = filtered_tokens
         escaped_tokens = [t.replace('"', '""') for t in tokens if t]
         # FTS5 query as OR terms gives better recall than forced phrase mode.
         return " OR ".join(f'"{token}"' for token in escaped_tokens)

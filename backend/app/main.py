@@ -9,7 +9,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
-from app.api import notes, search
+from app.api import ask, graph, notes, search, vault
 from app.config import settings
 from app.database import close_db, init_db
 
@@ -55,9 +55,24 @@ async def health_check() -> dict[str, str]:
 
 @app.get("/prototype")
 async def prototype_page() -> FileResponse:
-    """Serve the UX prototype page."""
-    return FileResponse(UI_DIR / "index.html")
+    """Serve the home prototype page."""
+    return FileResponse(UI_DIR / "home.html")
+
+
+@app.get("/prototype/import")
+async def prototype_import_page() -> FileResponse:
+    """Serve the import prototype page."""
+    return FileResponse(UI_DIR / "import.html")
+
+
+@app.get("/prototype/vault")
+async def prototype_vault_page() -> FileResponse:
+    """Serve the vault graph visualization page."""
+    return FileResponse(UI_DIR / "vault.html")
 
 
 app.include_router(notes.router, prefix="/api/v1")
 app.include_router(search.router, prefix="/api/v1")
+app.include_router(ask.router, prefix="/api/v1")
+app.include_router(vault.router, prefix="/api/v1")
+app.include_router(graph.router, prefix="/api/v1")

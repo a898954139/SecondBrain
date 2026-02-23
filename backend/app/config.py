@@ -43,6 +43,9 @@ class Settings(BaseSettings):
     ollama_model_summary: str = "llama3.2"
     ollama_model_categorize: str = "llama3.2"
     ollama_model_link: str = "llama3.2"
+    ollama_model_agent: str = "llama3.2"
+    ollama_model_router: str = "qwen2.5:7b-instruct"
+    ollama_model_judge: str = "qwen2.5:7b-instruct"
 
     # File limits
     max_file_size_mb: int = 10
@@ -51,6 +54,9 @@ class Settings(BaseSettings):
     # Watcher
     watch_folder: Path | None = None
     watch_enabled: bool = True
+
+    # Web research
+    web_research_max_markdown_chars: int = 6000
 
     # Logging
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR"] = "INFO"

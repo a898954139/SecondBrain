@@ -1,6 +1,8 @@
 """Pydantic schemas package."""
 
+from app.schemas.ask import AskRequest, AskResponse, AskSource
 from app.schemas.config import ConfigCreate, ConfigResponse, ConfigUpdate
+from app.schemas.graph import GraphEdge, GraphNode, GraphResponse
 from app.schemas.note import (
     NoteCreate,
     NoteCreateFromFile,
@@ -11,6 +13,16 @@ from app.schemas.note import (
     NoteUpdate,
 )
 from app.schemas.tag import TagCreate, TagResponse
+from app.schemas.vault import (
+    VaultFileItem,
+    VaultFileListResponse,
+    VaultFileReadResponse,
+    VaultFileWriteRequest,
+    VaultFileWriteResponse,
+    VaultReindexItem,
+    VaultReindexRequest,
+    VaultReindexResponse,
+)
 
 __all__ = [
     "NoteCreate",
@@ -25,4 +37,18 @@ __all__ = [
     "ConfigCreate",
     "ConfigResponse",
     "ConfigUpdate",
+    "GraphNode",
+    "GraphEdge",
+    "GraphResponse",
+    "AskRequest",
+    "AskResponse",
+    "AskSource",
+    "VaultFileItem",
+    "VaultFileListResponse",
+    "VaultFileReadResponse",
+    "VaultFileWriteRequest",
+    "VaultFileWriteResponse",
+    "VaultReindexItem",
+    "VaultReindexRequest",
+    "VaultReindexResponse",
 ]

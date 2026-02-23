@@ -26,4 +26,19 @@ def test_prototype_page(client: TestClient):
     """Test prototype UI route."""
     response = client.get("/prototype")
     assert response.status_code == 200
-    assert "Second Brain UX Prototype" in response.text
+    assert "Second Brain | 首頁" in response.text
+    assert "知識圖譜" in response.text
+
+
+def test_import_page(client: TestClient):
+    """Test independent import page route."""
+    import_response = client.get("/prototype/import")
+    assert import_response.status_code == 200
+    assert "Second Brain | Import" in import_response.text
+
+
+def test_vault_page(client: TestClient):
+    """Test vault visualization page route."""
+    response = client.get("/prototype/vault")
+    assert response.status_code == 200
+    assert "Second Brain | Vault" in response.text

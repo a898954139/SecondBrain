@@ -8,8 +8,12 @@ from sqlalchemy.orm import DeclarativeBase
 
 from app.config import settings
 
-# Connect args to enable foreign keys for SQLite
-connect_args = {"check_same_thread": False} if "sqlite" in settings.database_url else {}
+# Connect args to improve SQLite concurrency handling.
+connect_args = (
+    {"check_same_thread": False, "timeout": 30}
+    if "sqlite" in settings.database_url
+    else {}
+)
 
 engine = create_async_engine(
     settings.database_url,
@@ -49,6 +53,8 @@ async def init_db() -> None:
         import app.models  # noqa: F401
 
         await conn.run_sync(Base.metadata.create_all)
+        await conn.execute(text("PRAGMA journal_mode=WAL"))
+        await conn.execute(text("PRAGMA busy_timeout=30000"))
         await conn.execute(text("PRAGMA foreign_keys=ON"))
         await conn.execute(
             text(

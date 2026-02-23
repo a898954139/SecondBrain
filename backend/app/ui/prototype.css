@@ -191,6 +191,44 @@ button:hover {
   gap: 0.65rem;
 }
 
+.graph-form {
+  grid-template-columns: 130px 130px 130px auto;
+  align-items: end;
+  gap: 0.7rem;
+}
+
+.graph-canvas {
+  margin-top: 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #f7f2e8;
+  min-height: 460px;
+  overflow: auto;
+}
+
+.graph-svg {
+  width: 100%;
+  min-width: 640px;
+  height: 460px;
+  display: block;
+}
+
+.graph-node {
+  cursor: pointer;
+}
+
+.graph-node circle {
+  stroke: rgba(255, 255, 255, 0.72);
+  stroke-width: 1.5;
+}
+
+.graph-node text {
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 12px;
+  fill: #2e3b31;
+  pointer-events: none;
+}
+
 .result-item {
   border: 1px solid var(--line);
   border-radius: 10px;
@@ -232,6 +270,9 @@ button:hover {
     grid-template-columns: 1fr;
   }
   .search-form {
+    grid-template-columns: 1fr;
+  }
+  .graph-form {
     grid-template-columns: 1fr;
   }
   .field-query,

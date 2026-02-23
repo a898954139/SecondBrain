@@ -73,6 +73,52 @@
           <div id="search-state" class="hint">No query yet.</div>
           <div id="search-results" class="results-list"></div>
         </article>
+
+        <article class="card card-wide">
+          <h2>Ask + Learn</h2>
+          <form id="ask-form" class="search-form">
+            <div class="field field-query">
+              <label for="ask-input">Question</label>
+              <input
+                id="ask-input"
+                type="text"
+                placeholder="例如：FTS5 是什麼？"
+                autocomplete="off"
+                spellcheck="false"
+                required
+              />
+            </div>
+            <div class="field field-limit">
+              <label for="ask-limit-input">Limit</label>
+              <input id="ask-limit-input" type="number" min="1" max="20" value="5" />
+            </div>
+            <button type="submit">Ask</button>
+          </form>
+          <div id="ask-state" class="hint">No question yet.</div>
+          <pre id="ask-result" class="result"></pre>
+        </article>
+
+        <article class="card card-wide">
+          <h2>Knowledge Graph</h2>
+          <form id="graph-form" class="graph-form">
+            <div class="field">
+              <label for="graph-limit-input">Node Limit</label>
+              <input id="graph-limit-input" type="number" min="1" max="200" value="40" />
+            </div>
+            <div class="field">
+              <label for="graph-neighbors-input">Neighbors</label>
+              <input id="graph-neighbors-input" type="number" min="1" max="10" value="3" />
+            </div>
+            <div class="field">
+              <label for="graph-min-score-input">Min Score</label>
+              <input id="graph-min-score-input" type="number" min="0" max="1" step="0.05" value="0.35" />
+            </div>
+            <button type="submit">Refresh Graph</button>
+          </form>
+          <div id="graph-state" class="hint">Click refresh to load graph.</div>
+          <div id="graph-canvas" class="graph-canvas"></div>
+          <pre id="graph-detail" class="result">Click a node to inspect details.</pre>
+        </article>
       </section>
     </main>
 

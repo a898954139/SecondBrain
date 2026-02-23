@@ -7,6 +7,7 @@ import pytest
 from sqlalchemy import func, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.config import settings
 from app.models import Note, NoteChunk, NoteChunkEmbedding
 from app.services.chunker import split_markdown_semantic
 from app.services.embedding import EmbeddingService, cosine_similarity
@@ -95,6 +96,28 @@ async def test_ingestion_incremental_skip(db_session: AsyncSession, tmp_path: Pa
 
 
 @pytest.mark.asyncio
+async def test_ingestion_writes_markdown_to_vault(db_session: AsyncSession, tmp_path: Path):
+    """Ingestion should persist a markdown note into configured vault path."""
+    original_vault = settings.vault_path
+    settings.vault_path = tmp_path / "vault"
+    source = tmp_path / "source-note.md"
+    source.write_text("# FTS5\n\nSQLite full-text search", encoding="utf-8")
+
+    try:
+        service = IngestionService(db_session)
+        note = await service.create_from_file(str(source))
+        await db_session.flush()
+
+        saved = settings.vault_path / note.file_path
+        assert saved.exists()
+        content = saved.read_text(encoding="utf-8")
+        assert "source_type: \"file\"" in content
+        assert "# source-note" in content
+    finally:
+        settings.vault_path = original_vault
+
+
+@pytest.mark.asyncio
 async def test_hybrid_search_service(db_session: AsyncSession):
     """Hybrid search should return ranked note hits."""
     note = Note(title="Runtime", file_path="inbox/runtime.md", processing_status="completed")
@@ -155,3 +178,32 @@ async def test_hybrid_search_graceful_when_embeddings_table_missing(
     results = await service.search("SQLite tokenizer", limit=5)
     assert isinstance(results, list)
     assert len(results) >= 1
+
+
+@pytest.mark.asyncio
+async def test_web_research_note_ingestion(db_session: AsyncSession, tmp_path: Path):
+    """Web research ingestion should write in learning folder."""
+    original_vault = settings.vault_path
+    settings.vault_path = tmp_path / "vault"
+    try:
+        service = IngestionService(db_session)
+        note = await service.create_from_web_research(
+            query="FTS5 是什麼",
+            answer="FTS5 是 SQLite 的全文檢索模組。",
+            sources=[
+                {
+                    "title": "SQLite FTS5",
+                    "url": "https://www.sqlite.org/fts5.html",
+                    "snippet": "FTS5 is an SQLite virtual table module.",
+                }
+            ],
+        )
+        await db_session.flush()
+
+        assert note.file_path.startswith("learning/")
+        saved = settings.vault_path / note.file_path
+        assert saved.exists()
+        content = saved.read_text(encoding="utf-8")
+        assert "## Sources" in content
+    finally:
+        settings.vault_path = original_vault

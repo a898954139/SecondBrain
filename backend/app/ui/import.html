@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Second Brain | Import</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="/ui/import.css" />
+  </head>
+  <body>
+    <main class="shell">
+      <header class="topbar">
+        <h1>Second Brain</h1>
+        <nav>
+          <a href="/prototype">首頁</a>
+          <a class="active" href="/prototype/import">Import</a>
+          <a href="/prototype/vault">Vault</a>
+        </nav>
+      </header>
+
+      <section class="grid">
+        <article class="card">
+          <h2>URL 批次匯入</h2>
+          <form id="url-form">
+            <label for="url-input">URLs（每行一筆）</label>
+            <textarea id="url-input" rows="8" placeholder="https://example.com/a&#10;https://example.com/b"></textarea>
+            <button type="submit">批次匯入 URL</button>
+          </form>
+          <pre id="url-result" class="result"></pre>
+        </article>
+
+        <article class="card">
+          <h2>路徑批次匯入</h2>
+          <form id="path-form">
+            <label for="file-input">檔案絕對路徑（每行一筆，可留空）</label>
+            <textarea id="file-input" rows="6" placeholder="/Users/.../a.md&#10;/Users/.../b.txt"></textarea>
+
+            <label for="folder-input">資料夾絕對路徑（每行一筆，可留空）</label>
+            <textarea id="folder-input" rows="4" placeholder="/Users/.../vault"></textarea>
+
+            <label for="ext-input">副檔名過濾（逗號分隔，留空=不限制）</label>
+            <input id="ext-input" type="text" value=".md,.markdown,.txt" placeholder=".md,.txt" />
+
+            <label class="check-row" for="recursive-input">
+              <input id="recursive-input" type="checkbox" checked />
+              遞迴掃描資料夾
+            </label>
+
+            <button type="submit">批次匯入路徑</button>
+          </form>
+          <pre id="path-result" class="result"></pre>
+        </article>
+      </section>
+
+      <section class="card upload-card">
+        <h2>拖曳上傳（推薦）</h2>
+        <p class="hint">拖曳後先確認，再開始上傳。支援整體與逐檔進度。</p>
+        <div id="dropzone" class="dropzone" role="button" tabindex="0">拖曳檔案到這裡，或點下方按鈕加入</div>
+
+        <div class="upload-actions">
+          <label class="file-btn">
+            選擇檔案
+            <input id="upload-input" type="file" multiple />
+          </label>
+          <label class="file-btn">
+            選擇資料夾
+            <input id="folder-upload-input" type="file" webkitdirectory directory multiple />
+          </label>
+          <button id="upload-submit" type="button">確認並上傳</button>
+          <button id="upload-clear" type="button" class="ghost">清空清單</button>
+        </div>
+
+        <p id="upload-count" class="hint">目前 0 個檔案</p>
+
+        <section class="progress-block" aria-live="polite">
+          <div class="progress-head">
+            <span>整體進度</span>
+            <span id="upload-overall-text">0%</span>
+          </div>
+          <div class="progress-track">
+            <div id="upload-overall-bar" class="progress-bar"></div>
+          </div>
+        </section>
+
+        <ul id="upload-list" class="upload-list"></ul>
+        <pre id="upload-result" class="result"></pre>
+      </section>
+    </main>
+
+    <script src="/ui/import.js" type="module"></script>
+  </body>
+</html>
