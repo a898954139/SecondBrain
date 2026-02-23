@@ -27,3 +27,4 @@ def test_prototype_page(client: TestClient):
     response = client.get("/prototype")
     assert response.status_code == 200
     assert "Second Brain UX Prototype" in response.text
+    assert "Knowledge Graph" in response.text

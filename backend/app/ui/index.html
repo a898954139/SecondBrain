@@ -97,6 +97,28 @@
           <div id="ask-state" class="hint">No question yet.</div>
           <pre id="ask-result" class="result"></pre>
         </article>
+
+        <article class="card card-wide">
+          <h2>Knowledge Graph</h2>
+          <form id="graph-form" class="graph-form">
+            <div class="field">
+              <label for="graph-limit-input">Node Limit</label>
+              <input id="graph-limit-input" type="number" min="1" max="200" value="40" />
+            </div>
+            <div class="field">
+              <label for="graph-neighbors-input">Neighbors</label>
+              <input id="graph-neighbors-input" type="number" min="1" max="10" value="3" />
+            </div>
+            <div class="field">
+              <label for="graph-min-score-input">Min Score</label>
+              <input id="graph-min-score-input" type="number" min="0" max="1" step="0.05" value="0.35" />
+            </div>
+            <button type="submit">Refresh Graph</button>
+          </form>
+          <div id="graph-state" class="hint">Click refresh to load graph.</div>
+          <div id="graph-canvas" class="graph-canvas"></div>
+          <pre id="graph-detail" class="result">Click a node to inspect details.</pre>
+        </article>
       </section>
     </main>
 

@@ -2,6 +2,7 @@
 
 from app.schemas.ask import AskRequest, AskResponse, AskSource
 from app.schemas.config import ConfigCreate, ConfigResponse, ConfigUpdate
+from app.schemas.graph import GraphEdge, GraphNode, GraphResponse
 from app.schemas.note import (
     NoteCreate,
     NoteCreateFromFile,
@@ -36,6 +37,9 @@ __all__ = [
     "ConfigCreate",
     "ConfigResponse",
     "ConfigUpdate",
+    "GraphNode",
+    "GraphEdge",
+    "GraphResponse",
     "AskRequest",
     "AskResponse",
     "AskSource",

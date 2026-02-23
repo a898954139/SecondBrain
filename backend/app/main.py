@@ -9,7 +9,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
-from app.api import ask, notes, search, vault
+from app.api import ask, graph, notes, search, vault
 from app.config import settings
 from app.database import close_db, init_db
 
@@ -63,3 +63,4 @@ app.include_router(notes.router, prefix="/api/v1")
 app.include_router(search.router, prefix="/api/v1")
 app.include_router(ask.router, prefix="/api/v1")
 app.include_router(vault.router, prefix="/api/v1")
+app.include_router(graph.router, prefix="/api/v1")
