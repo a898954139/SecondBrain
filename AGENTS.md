@@ -250,6 +250,19 @@ Mandatory prevention controls:
 - Run validation through project gates (`make verify-compat`, `make verify-fast`, `make verify`, `make verify-e2e`) instead of raw global commands.
 - When running one-off Python checks manually, prefer explicit project interpreter paths (for example `backend/.venv/bin/python -m pytest`).
 
+### 2026-02-23 Vault API Visibility + Reindex Consistency
+
+Observed gaps:
+
+- Prior workflow lacked a direct vault read/write/list API, making it hard to inspect what the assistant has learned.
+- Existing vault markdown files could drift from DB index without an explicit reindex-by-path flow.
+
+Mandatory prevention controls:
+
+- Keep `GET/POST /api/v1/vault/*` endpoints available for vault observability and controlled writeback.
+- Maintain secure relative path resolution in vault operations (reject path traversal outside configured vault root).
+- Preserve `POST /api/v1/vault/reindex` path-based indexing so vault content can be synchronized into retrieval on demand.
+
 ## Skills
 A skill is a set of local instructions to follow that is stored in a `SKILL.md` file.
 
